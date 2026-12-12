@@ -1,19 +1,46 @@
   const TAU0=Math.PI*2;
   /* --- 裝飾：潟湖、浪花、中央沙洲 --- */
   const decoUpdaters=[];
-  const lagoonMat=new T.MeshStandardMaterial({color:'#6fb8b9',transparent:true,opacity:0.28,roughness:0.4,depthWrite:false});
-  let fIdx=0;
+  const lagoonMat=new T.MeshStandardMaterial({color:'#57c8b9',transparent:true,opacity:0.35,roughness:0.4,depthWrite:false});
+  // 每個群島共用一個浪花網格。依照各岸線的半徑展開兩條斷續浪帶。
+  const foamClock={value:0};
+  const foamMat=new T.MeshBasicMaterial({color:'#e3ffff',transparent:true,opacity:.54,depthWrite:false,side:T.DoubleSide});
+  foamMat.onBeforeCompile=shader=>{
+    shader.uniforms.foamClock=foamClock;
+    shader.vertexShader='uniform float foamClock; attribute vec3 tide;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      transformed.xz += tide.xy * (.052*sin(foamClock*1.3+tide.z));
+    `);
+  };
+  decoUpdaters.push(t=>{ foamClock.value=t; });
   ISLANDS.forEach((isl,idx)=>{
-    const I=islands[isl.id];
-    if(I.arch){ const lg=new T.CircleGeometry(I.R+2.2,64); lg.rotateX(-Math.PI/2); const lag=new T.Mesh(lg,lagoonMat); lag.position.set(I.pos.x,0.13,I.pos.z); lag.renderOrder=1; lag.raycast=()=>{}; scene.add(lag); }
-    I.pieces.forEach(pc=>{
-      if(!I.arch){ const lg=new T.RingGeometry(pc.R*1.12,pc.R*1.7,64,1); lg.rotateX(-Math.PI/2); jitterGeo(lg,pc.jit); const lag=new T.Mesh(lg,lagoonMat); lag.position.set(pc.x,0.13,pc.z); lag.renderOrder=1; lag.raycast=()=>{}; scene.add(lag); }
-      const fm=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.45,depthWrite:false});
-      const fy=I.arch?0.23:0.15;
-      const fg=new T.RingGeometry(pc.R*1.1,pc.R*1.22,48,1); fg.rotateX(-Math.PI/2); jitterGeo(fg,pc.jit); const foam=new T.Mesh(fg,fm); foam.position.set(pc.x,fy,pc.z); foam.renderOrder=2; foam.raycast=()=>{}; scene.add(foam);
-      const ph=(fIdx++)*0.9;
-      decoUpdaters.push(t=>{ const k=Math.sin(t*1.3+ph); fm.opacity=0.3+0.18*k; foam.scale.setScalar(1+0.025*k); });
+    const I=islands[isl.id], positions=[], tides=[], faces=[];
+    const lg=new T.CircleGeometry(I.R+2.2,48); lg.rotateX(-Math.PI/2);
+    const lag=new T.Mesh(lg,lagoonMat); lag.position.set(I.pos.x,.13,I.pos.z);
+    lag.renderOrder=1; lag.raycast=()=>{}; scene.add(lag);
+    I.pieces.forEach((pc,i)=>{
+      const phase=i*.9+idx*1.4;
+      for(let k=0;k<10;k++){
+        const outer=k%2, span=outer?.32:.97, steps=outer?3:7;
+        for(let j=0;j<=steps;j++){
+          const t=j/steps, angle=phase+k*TAU0/10+t*span;
+          const dx=Math.sin(angle),dz=Math.cos(angle);
+          const radius=pc.R*pc.jit(angle)*(outer?1.285:1.166);
+          const width=Math.sin(t*Math.PI)*(outer?.042:.108);
+          const v=positions.length/3;
+          for(const r of [radius-width/2,radius+width/2]){
+            positions.push(pc.x+r*dx,.167,pc.z+r*dz);
+            tides.push(dx,dz,angle*3+phase);
+          }
+          if(j>0) faces.push(v-2,v-1,v,v,v-1,v+1);
+        }
+      }
     });
+    const foamGeo=new T.BufferGeometry();
+    foamGeo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    foamGeo.setAttribute('tide',new T.Float32BufferAttribute(tides,3)); foamGeo.setIndex(faces);
+    const foam=new T.Mesh(foamGeo,foamMat);
+    foam.raycast=()=>{}; foam.renderOrder=2; scene.add(foam);
   });
   // 中央的錯題島：羅盤廣場、公告欄、三色旗；各島答錯的題目化成漂流瓶擱淺在沙灘上
   const HUB_R=7.2;
@@ -87,14 +114,17 @@
     ISLANDS.forEach(isl=>{
       const I=islands[isl.id], g=I.g, base=SUBJ[isl.subj].color;
       const hillC='#'+shade(base,0.86).getHexString(), tuftC=new T.Color('#6f8f4f').lerp(new T.Color(base),0.3);
-      I.pieces.forEach(pc=>{
+      I.pieces.forEach((pc,k)=>{
+        const chapter=k && isl.lms ? isl.lms[k-1].id : '';
+        const ice=chapter==='wdg1', dry=['asg5','wdg2','cnh2'].includes(chapter);
+        const foliage=ice?new T.Color('#c0e1e7'):dry?new T.Color('#cfa55e'):tuftC;
         const R=pc.R, nR=I.arch?(pc.main?6:5):14;
         for(let i=0;i<nR;i++){ const a=rnd()*TAU0, rr=R*0.86*pc.jit(a); rocks.push({p:new T.Vector3(pc.x+Math.sin(a)*rr,0.3+rnd()*0.15,pc.z+Math.cos(a)*rr),s:(I.arch?0.2:0.28)+rnd()*(I.arch?0.22:0.35),r:[rnd()*3,rnd()*3,0],c:new T.Color(rnd()<0.5?'#9a958a':'#8b8474'),isl:isl.id}); }
         const r0=I.arch?(pc.main?1.7:1.85):2.7, n=I.arch?14:34;
         for(let i=0;i<n;i++){
           const a=rnd()*TAU0, rr=r0+rnd()*(R*0.8-r0); const x=Math.sin(a)*rr, z=Math.cos(a)*rr;
-          if(i%2===0) flowers.push({p:new T.Vector3(pc.x+x,0.6,pc.z+z),c:new T.Color(flowerCols[i%flowerCols.length])});
-          else tufts.push({p:new T.Vector3(pc.x+x,0.65,pc.z+z),c:tuftC});
+          if(i%2===0) flowers.push({p:new T.Vector3(pc.x+x,.61,pc.z+z),c:new T.Color(ice?'#e0f5ff':dry?'#dc9747':flowerCols[i%flowerCols.length])});
+          else tufts.push({p:new T.Vector3(pc.x+x,0.65,pc.z+z),c:foliage,ice});
         }
       });
       if(!I.arch) [0,1,2].map(()=>({a:rnd()*TAU0,r:4.6+rnd()*0.8})).forEach(h=>{ const hm=M(new T.IcosahedronGeometry(0.9+rnd()*0.4,0),hillC,Math.sin(h.a)*h.r*I.jit(h.a)*0.92,0.42,Math.cos(h.a)*h.r*I.jit(h.a)*0.92); hm.scale.set(1.3,0.42,1.1); hm.rotation.y=rnd()*3; hm.raycast=()=>{}; hm.userData.tree=true; g.add(hm); });
@@ -106,9 +136,28 @@
       im.castShadow=shadow; im.receiveShadow=true; im.raycast=()=>{}; scene.add(im); return im;
     }
     rockList=rocks;
-    rockMesh=instanced(new T.DodecahedronGeometry(1,0),rocks,it=>{ dummy.position.copy(it.p); dummy.rotation.set(it.r[0],it.r[1],it.r[2]); dummy.scale.set(it.s,it.s*0.7,it.s); },true);
-    instanced(new T.IcosahedronGeometry(0.07,0),flowers,it=>{ dummy.position.copy(it.p); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); },false);
-    instanced(new T.IcosahedronGeometry(0.14,0),tufts,it=>{ dummy.position.copy(it.p); dummy.position.y=0.6; dummy.rotation.set(0,rnd()*3,0); dummy.scale.set(1.2,0.5,1); },false);
+    rockMesh=instanced(new T.IcosahedronGeometry(1,0),rocks,it=>{ dummy.position.copy(it.p); dummy.rotation.set(it.r[0],it.r[1],it.r[2]); dummy.scale.set(it.s,it.s*0.7,it.s); },true);
+    instanced(new T.OctahedronGeometry(.079),flowers,it=>{
+      dummy.position.copy(it.p); dummy.rotation.set(0,0,0); dummy.scale.set(1.08,.84,1.08);
+    },false);
+    // 用有折面的尖葉取代圓球。一簇五葉共十個三角面，所有小島共用。
+    const blades=[], hues=[];
+    for(let j=0;j<5;j++){
+      const a=j*2.4, x=Math.sin(a), z=Math.cos(a), r=.09+.018*j;
+      const l=[z*.048,0,-x*.048], m=[x*.066,.07,z*.066], b=[-l[0],0,-l[2]];
+      const tip=[x*r,.24-.024*j,z*r];
+      blades.push(...l,...m,...tip,...m,...b,...tip);
+      for(const k of [.56,.95,1.47,.75,.48,1.26]) hues.push(k,k,k*.84);
+    }
+    const leaves=new T.BufferGeometry();
+    leaves.setAttribute('position',new T.Float32BufferAttribute(blades,3));
+    leaves.setAttribute('color',new T.Float32BufferAttribute(hues,3));
+    leaves.computeVertexNormals();
+    const clumps=instanced(leaves,tufts,it=>{
+      dummy.position.copy(it.p);dummy.position.y=.548;dummy.rotation.set(0,rnd()*3,0);
+      dummy.scale.set(1,it.ice?.44:1,1);
+    },false);
+    clumps.material.vertexColors=true; clumps.material.side=T.DoubleSide;
   }
   // 帆船與海鷗
   {
