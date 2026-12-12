@@ -1,8 +1,10 @@
 # 社會科複習島
 
-國中社會科（108 課綱）的 3D 島嶼複習網站。歷史、地理、公民共 9 座島、50 個章節，約 3,800 題。
+國中社會科（108 課綱）的 3D 島嶼複習網站。歷史、地理、公民共 9 座島、58 個章節，含航線等共 3,870 題。
 
 公開網址：https://lutm6666.github.io/social-studies-review-island/
+
+[58 座章節地標的前後對照、手機畫面及測試方法](review/phase2/README.md)
 
 ## 功能
 
@@ -47,6 +49,7 @@ python3 build.py
 |---|---|
 | `src/app.html`、`src/app.js` | 介面與 3D 場景 |
 | `src/deco.js`、`src/people.js`、`src/models_wip.js` | 裝飾、小人、章節模型 |
+| `src/landmarks.js`、`src/landmark_notes.js` | 章節近景細節、地標觀察提示 |
 | `src/engine.js`、`src/dsl.js` | 題庫引擎與題目速寫工具 |
 | `src/hand_twh_*.js`、`src/gen_twh.js` | 臺灣史島題庫 |
 | `src/data_*.js` | 其他各島題庫、情境題、圖表題、補充說明 |

@@ -501,8 +501,10 @@ function renderCard(){
     const dots=[1,2,3].map(k=>'<i class="'+(gr.stage>=k?'on':'')+'"></i>').join('')+(gr.stage>=4?'<i class="on legend"></i>':'');
     const nxt=gr.stage<3?'．再答對 '+gr.need+' 題升級':'';
     cardEl.innerHTML=
-      '<div class="card-top"><div>'+tag+'<h2 class="card-title">'+l.name+'</h2><p class="card-sub">'+l.unit+'</p></div>'+
+      '<div class="card-top"><div>'+tag+'<h2 class="card-title">'+l.name+'</h2>'+
+      (l.ci==null?'<p class="card-sub">'+l.unit+'</p>':'')+'</div>'+
       '<button type="button" class="icon-btn" id="cUp" aria-label="回到全島">↑</button></div>'+
+      (LANDMARK_NOTES[lmFocus]?'<p class="card-sub landmark-note">'+esc(LANDMARK_NOTES[lmFocus])+'</p>':'')+
       '<p class="card-stat">'+t.total+' 題．做過 '+t.seen+' 題．答對率 '+pct(t.acc)+'．難度：'+(ST.diff==='mix'?'混合':DIFF[ST.diff].name)+'</p>'+
       '<p class="card-grow"><span class="gdots" aria-hidden="true">'+dots+'</span>'+STAGE_NAME[gr.stage]+nxt+(gr.fog?'<span class="fogtag">起霧中：最近答錯 '+gr.wrong+' 題</span>':'')+'</p>'+
       '<div class="card-row"><button type="button" class="icon-btn" id="cPrev" aria-label="上一個地標">‹</button>'+
@@ -927,6 +929,8 @@ function setHover(h){
   Object.keys(chapLabel).forEach(id=>chapLabel[id].classList.toggle('hover', !!(h&&h.lm===id)));
 }
 
+/*LANDMARK_NOTES*/
+
 /* ---------- 3D 群島 ---------- */
 let scene3d=null;
 function startScene(){
@@ -1158,35 +1162,85 @@ function buildScene(){
   const T=THREE;
   const canvas=$('#scene');
   const renderer=new T.WebGLRenderer({canvas,antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  // 直橫向共用同一預算，轉向時不重建陰影貼圖。
+  const handheld=matchMedia('(pointer: coarse)').matches && Math.min(innerWidth,innerHeight)<600;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,handheld?1.5:2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene();
   scene.fog=new T.Fog('#bfe1ea',100,300);
   const camera=new T.PerspectiveCamera(38,1,0.1,1000);
   const hemi=new T.HemisphereLight(0xffffff,0x8a7a5a,0.75); scene.add(hemi);
   const sun=new T.DirectionalLight(0xfff6e6,0.85); sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-0.00015; sun.shadow.normalBias=0.025;
+  const shadowSize=handheld?1024:2048;
+  sun.shadow.mapSize.set(shadowSize,shadowSize); sun.shadow.bias=-0.00015; sun.shadow.normalBias=0.025;
   scene.add(sun); scene.add(sun.target);
   const sunOff=new T.Vector3(16,30,14);
   // 補光：從主光反方向打一盞冷色光，讓暗面有層次
-  const fill=new T.DirectionalLight(0xbfd6ff,0.28); fill.position.set(-14,9,-12); scene.add(fill);
+  const fill=new T.DirectionalLight(0xa5cefa,0.28); fill.position.set(-14,9,-12); scene.add(fill);
 
   const matCache={};
   // 合併靜態零件：同一群組內所有一般材質的網格併成一個（以頂點顏色保留原色），大幅減少繪製次數
   const bakedMat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92,metalness:0});
   function bake(root,skip,shadow){
     root.updateMatrixWorld(true);
-    const inv=new T.Matrix4().copy(root.matrixWorld).invert(), mats=new Set(Object.values(matCache)), list=[];
-    (function walk(o){ o.children.forEach(c=>{ if(c.userData.noBake||(skip&&skip(c))) return; if(c.isMesh && !c.isInstancedMesh && mats.has(c.material) && c.visible) list.push(c); walk(c); }); })(root);
-    if(list.length<2) return null;
-    let n=0, cast=false; const parts=list.map(m=>{ const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()); g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,m.matrixWorld)); n+=g.attributes.position.count; if(m.castShadow) cast=true; return {g,c:m.material.color}; });
-    const pos=new Float32Array(n*3), col=new Float32Array(n*3); let o=0;
-    parts.forEach(({g,c})=>{ const a=g.attributes.position.array; pos.set(a,o*3); const k=a.length/3; for(let i=0;i<k;i++){ col[(o+i)*3]=c.r; col[(o+i)*3+1]=c.g; col[(o+i)*3+2]=c.b; } o+=k; g.dispose(); });
-    const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('color',new T.BufferAttribute(col,3)); geo.computeVertexNormals();
-    const mesh=new T.Mesh(geo,bakedMat); mesh.castShadow=shadow!=null?shadow:cast; mesh.receiveShadow=true;
-    list.forEach(m=>m.parent.remove(m)); root.add(mesh); return mesh;
+    const inv=new T.Matrix4().copy(root.matrixWorld).invert();
+    const base=[], fine=[];
+    let n=0, count=0, fineCount=0, cast=false;
+    function collect(o,detail){
+      for(const child of o.children){
+        if(child.userData.noBake || (skip && skip(child))) continue;
+        const extra=detail || child.userData.fine;
+        if(child.isMesh && child.visible && !child.isInstancedMesh && solidMaterials.has(child.material)){
+          (extra?fine:base).push(child);
+          const geo=child.geometry, size=geo.index?geo.index.count:geo.attributes.position.count;
+          n+=geo.attributes.position.count; count+=size;
+          if(extra) fineCount+=size;
+          if(child.castShadow) cast=true;
+        }
+        collect(child,extra);
+      }
+    }
+    collect(root,false);
+    if(base.length+fine.length<2) return null;
+    // 保留原始索引。色彩為 8 bit RGB，不需展開每個三角形或複製整份幾何。
+    const pos=new Float32Array(3*n), col=new Uint8Array(3*n);
+    const indices=n>65535?new Uint32Array(count):new Uint16Array(count);
+    const transform=new T.Matrix4(), point=new T.Vector3();
+    let vertex=0,index=0;
+    for(const part of base.concat(fine)){
+      const geo=part.geometry, p=geo.attributes.position, c=part.material.color;
+      transform.multiplyMatrices(inv,part.matrixWorld);
+      const r=Math.round(255*c.r), green=Math.round(255*c.g), b=Math.round(255*c.b);
+      for(let i=0;i<p.count;i++){
+        const offset=(vertex+i)*3;
+        point.fromBufferAttribute(p,i).applyMatrix4(transform).toArray(pos,offset);
+        col[offset]=r; col[offset+1]=green; col[offset+2]=b;
+      }
+      if(geo.index){
+        for(const i of geo.index.array) indices[index++]=vertex+i;
+      } else {
+        for(let i=0;i<p.count;i++) indices[index++]=vertex+i;
+      }
+      vertex+=p.count;
+      part.parent.remove(part);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.BufferAttribute(pos,3));
+    geo.setAttribute('color',new T.BufferAttribute(col,3,true));
+    geo.setIndex(new T.BufferAttribute(indices,1)); geo.computeVertexNormals();
+    geo.userData.baseCount=count-fineCount;
+    const mesh=new T.Mesh(geo,bakedMat);
+    mesh.castShadow=shadow!=null?shadow:cast; mesh.receiveShadow=true;
+    root.add(mesh); return mesh;
   }
-  const mat=c=>matCache[c]||(matCache[c]=new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.92,metalness:0}));
+  const solidMaterials=new Set();
+  function mat(c){
+    if(!matCache[c]){
+      matCache[c]=new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.92,metalness:0});
+      solidMaterials.add(matCache[c]);
+    }
+    return matCache[c];
+  }
   function M(geo,m,x,y,z){ const mesh=new T.Mesh(geo,typeof m==='string'?mat(m):m); mesh.position.set(x||0,y||0,z||0); mesh.castShadow=true; mesh.receiveShadow=true; return mesh; }
   const box=(w,h,d,c,x,y,z)=>M(new T.BoxGeometry(w,h,d),c,x,(y||0)+h/2,z);
   const cyl=(rt,rb,h,c,x,y,z,seg)=>M(new T.CylinderGeometry(rt,rb,h,seg||10),c,x,(y||0)+h/2,z);
@@ -1237,24 +1291,18 @@ function buildScene(){
       g.add(box(1.86,0.07,0.09,'#c88637',0,2.23,0)); [-1,1].forEach(s=>{ const t=box(0.3,0.06,0.09,'#edb444',s*1.02,2.28,0); t.rotation.z=s*0.45; g.add(t); });
       return g; },
     voy(){ const g=new T.Group();
-      g.add(box(2.6,0.55,2.6,'#b4623d'));
-      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{ const b=box(0.75,0.65,0.75,'#a3532f',sx*1.3,0,sz*1.3); b.rotation.y=Math.PI/4; g.add(b); });
-      for(let i=0;i<5;i++){ const t=-1+i*0.5; [[t*1.1,1.25],[t*1.1,-1.25],[1.25,t*1.1],[-1.25,t*1.1]].forEach(([x,z])=>g.add(box(0.2,0.16,0.2,'#a3532f',x,0.55,z))); }
-      g.add(box(1.6,0.6,1.6,'#c27149',0,0.55,0)); g.add(box(0.75,0.5,0.75,'#e3dccd',0,1.15,0));
-      const roof=cone(0.62,0.5,4,'#7a3b26',0,1.65,0); roof.rotation.y=Math.PI/4; g.add(roof);
-      g.add(cyl(0.025,0.025,1.3,'#4a3a2c',0.95,1.15,0.95,6));
-      ['#d7542b','#f4f1ea','#2f5d9a'].forEach((c,i)=>g.add(box(0.55,0.12,0.02,c,1.23,2.2-i*0.12,0.95)));
-      for(const side of [-1,1]){
-        g.add(box(1.68,.065,.09,'#f5cf96',0,1.09,side*.81),box(.09,.065,1.68,'#f5cf96',side*.81,1.09,0));
-        for(let i=-1;i<=1;i++){
-          g.add(box(.04,.2,.14,'#472f28',side*.8,.75,i*.44));
-          g.add(box(.2,.08,.05,'#dc915d',side*(.42+.22*(i+1)),.2+.11*(i%2),1.31));
-        }
+      g.add(box(2.04,.55,1.98,'#a65036'),box(2.1,.07,2.04,'#ea9968',0,.51,0));
+      for(const x of [-1,1]) for(const z of [-1,1]){
+        const bastion=box(.62,.72,.62,'#ad5030',x*.94,0,z*.91);
+        bastion.rotation.y=Math.PI/4; g.add(bastion);
+        const edge=box(.66,.07,.66,'#e39461',x*.94,.7,z*.91);
+        edge.rotation.y=Math.PI/4; g.add(edge);
       }
-      g.add(box(.86,.055,.86,'#8c5031',0,1.6,0));
-      // 城門與窗戶
-      g.add(box(0.46,0.4,0.06,'#3b2418',0,0,1.3)); const arch=M(new T.CylinderGeometry(0.23,0.23,0.06,10,1,false,Math.PI/2,Math.PI),'#3b2418',0,0.4,1.3); arch.rotation.x=Math.PI/2; g.add(arch);
-      [-0.45,0.45].forEach(x=>g.add(box(0.16,0.2,0.03,'#3b2418',x,0.75,0.81))); g.add(box(0.14,0.16,0.03,'#3b2418',0,1.28,0.39));
+      g.add(box(1.5,.56,1.35,'#c56843',0,.58,0),box(1.56,.08,1.4,'#ffd29b',0,1.11,0));
+      g.add(box(1.1,.47,.48,'#ffe0b2',0,1.19,-.28),prism(.36,1.22,'#934433',0,1.75,-.28,.6));
+      g.add(cyl(.024,.035,1.62,'#59372e',.91,.77,.91,6));
+      ['#d7542b','#f4f1ea','#2f5d9a'].forEach((c,i)=>g.add(box(.53,.11,.025,c,1.18,2.25-i*.11,.91)));
+      g.add(box(.4,.38,.06,'#4a2f2a',0,0,1),box(.31,.37,.04,'#57332a',0,.58,.68));
       return g; },
     pre(){ const g=new T.Group();
       g.add(box(1.5,0.55,1.1,'#8e8a80',-0.3,0,-0.3)); g.add(prism(0.7,1.6,'#6f6b63',-0.3,0.55+0.17,-0.3,0.45));
@@ -1273,7 +1321,7 @@ function buildScene(){
       const bow=prism(0.3,0.6,'#7a4a2c',0.98,0.28,0,1.0); bow.rotation.y=Math.PI/2; bow.scale.set(1,1,0.6); hull.add(bow);
       hull.add(box(0.5,0.3,0.55,'#8f5a36',-0.55,0.35,0));
       hull.add(cyl(0.035,0.04,1.7,'#5b3d26',0.1,0.35,0,6));
-      hull.add(box(0.06,1.0,0.9,'#d9b56b',0.12,0.75,0));
+      hull.add(box(1.04,1.0,.045,'#e0b66c',.1,.75,0));
       g.add(hull);
       [[0.8,0.14,0.75,'#a47148'],[1.1,0.14,0.9,'#9b6b3f'],[0.95,0.44,0.82,'#b07d4f']].forEach(([x,y,z,c])=>g.add(box(0.3,0.3,0.3,c,x,y,z)));
       g.add(cyl(0.12,0.12,0.36,'#c8a35a',-0.8,0.14,0.8,8));
@@ -1296,7 +1344,7 @@ function buildScene(){
       for(let i=0;i<3;i++){ const p=prism(0.3,1.1,'#6e5446',-0.8+i*0.6,0.8+0.08,-0.2,0.7); p.rotation.y=Math.PI/2; g.add(p); }
       g.add(cyl(0.13,0.2,2.4,'#7a4e3a',0.95,0,-0.5,10)); g.add(cyl(0.16,0.16,0.12,'#3d2a20',0.95,2.3,-0.5,10));
       for(let r=0;r<3;r++) for(let c=0;c<5;c++) g.add(cyl(0.03,0.03,0.55+rnd()*0.2,'#6aa84f',-1.1+c*0.28,0,0.75+r*0.25,4));
-      g.add(box(2.4,0.04,0.12,'#5a5550',0,0,0.42));
+      for(const z of [.42,.6]) g.add(box(2.45,.045,.036,'#5a5550',0,0,z));
       // 廠房窗戶與大門
       for(let i=0;i<4;i++) g.add(box(0.22,0.24,0.03,'#3a3f45',-0.92+i*0.42,0.38,0.36));
       g.add(box(0.3,0.36,0.03,'#5a3a2a',0.55,0,0.36));
@@ -1317,10 +1365,15 @@ function buildScene(){
       return g; },
     cpd(){ const g=new T.Group();
       g.add(box(2.6,0.1,1.4,'#d7d2c6',0,0,0));
-      [-0.95,-0.32,0.32,0.95].forEach((x,i)=>g.add(box(0.2,i===1||i===2?1.3:1.0,0.2,'#f2f0ea',x,0.1,0)));
-      g.add(box(2.3,0.16,0.34,'#f2f0ea',0,1.1,0));
-      const top=prism(0.3,2.4,'#2f5d9a',0,1.3+0.07,0,0.55); g.add(top);
-      g.add(box(0.8,0.12,0.3,'#f2f0ea',0,1.4,0)); g.add(prism(0.24,0.95,'#2f5d9a',0,1.56,0,0.55));
+      for(const s of [-1,1]) for(let i=0;i<3;i++){
+        const h=1.51-i*.26;
+        g.add(box(.13,h,.19,'#efe9d9',s*(.34+.41*i),.1,0));
+      }
+      for(let i=-2;i<=2;i++){
+        const x=Math.sign(i)*(.13+.41*Math.abs(i)), h=1.4-.26*Math.abs(i), w=i===0?.85:.53;
+        g.add(box(w,.2,.24,'#fff9e8',x,h,0),prism(.26,w+.1,'#315593',x,h+.26,0,.54));
+      }
+      g.add(box(.52,.1,.38,'#d7d2c6',.9,0,.85));
       g.add(box(0.42,0.36,0.32,'#fbfbf8',0.9,0.1,0.85)); g.add(box(0.22,0.02,0.04,'#2b2b2b',0.9,0.47,0.85));
       g.add(box(0.12,0.16,0.02,'#d7542b',0.9,0.2,1.02));
       return g; },
@@ -1441,6 +1494,7 @@ function buildScene(){
   };
 
 /*CHAPMODELS*/
+/*LANDMARK_ART*/
   function tree(parent,x,z,s,kind){
     const g=new T.Group(); g.position.set(x,0.55,z); g.userData.tree=true;
     g.add(cyl(0.07*s,0.1*s,0.45*s,'#7a5536',0,0,0,5));
@@ -1524,7 +1578,13 @@ function buildScene(){
         const ijit=t=>1+0.07*Math.sin(3*t+i*1.3)+0.04*Math.sin(5*t+i*2.7)+0.02*Math.sin(9*t+i);
         const ig=new T.Group(); ig.position.copy(c); ig.userData.lmId=l.id; g.add(ig);
         islandBody(ig,IR,ijit,col,28,-0.1); pieces.push({x:pos.x+c.x,z:pos.z+c.z,R:IR,jit:ijit});
-        const m=l.mk(); m.scale.setScalar(LMS);
+        const m=l.mk();
+        if(landmarkArt[l.id]){
+          const detail=G(); detail.userData.fine=true;
+          landmarkArt[l.id](detail,m);
+          m.add(detail);
+        }
+        m.scale.setScalar(LMS);
         m.position.set(0,0.6,0); m.rotation.y=la;
         m.userData.lmId=l.id; m.userData.s=LMS; m.userData.angle=la; m.userData.h=2.6;
         ig.add(m); lmGroups[l.id]=m;
@@ -1615,6 +1675,7 @@ function buildScene(){
     const pk=new T.Mesh(new T.TubeGeometry(curve,24,0.5,5,false),new T.MeshBasicMaterial({visible:false})); pk.userData.link=i; scene.add(pk); linkPickers.push(pk);
     const crate=new T.Group(); crate.add(M(new T.BoxGeometry(0.32,0.26,0.26),'#c89a5a')); crate.add(M(new T.BoxGeometry(0.34,0.05,0.28),'#8b6a46',0,0.0,0));
     const glow=new T.Mesh(new T.SphereGeometry(0.34,10,8),new T.MeshBasicMaterial({color:'#ffd36a',transparent:true,opacity:0.35,depthWrite:false})); glow.raycast=()=>{}; crate.add(glow);
+    bake(crate,null,false);
     crate.traverse(o=>{ o.raycast=()=>{}; o.castShadow=false; }); scene.add(crate);
     linkObjs.push({i,curve,mat:m,gmat:gm,crate,t:rnd(),len:curve.getLength(),apex:curve.getPoint(0.5),pa,pb,mid,op:0.8});
   });
@@ -1674,6 +1735,7 @@ function buildScene(){
     const sail=new T.Mesh(new T.ShapeGeometry(sailShape),new T.MeshStandardMaterial({color:SUBJ[IA.subj].color,side:T.DoubleSide,flatShading:true,roughness:0.9})); sail.position.set(0.18,0.55,0); sail.castShadow=true; body.add(sail);
     const flag=new T.Mesh(new T.BoxGeometry(0.42,0.24,0.02),new T.MeshStandardMaterial({color:SUBJ[IB.subj].color,flatShading:true})); flag.position.set(0.38,2.0,0); body.add(flag);
     const crate=box(0.32,0.26,0.32,'#c89a5a',0.55,0.16,0); body.add(crate);
+    bake(body,null,true);
     boat.scale.setScalar(1.35); boat.traverse(o=>{ o.raycast=()=>{}; });
     scene.add(boat);
     crossObjs.push({i,curve,len,boat,flag,wm,t:rnd(),dir:1,wait:0,op:0.45,pa:curve.getPointAt(0),pb:curve.getPointAt(1),mid:curve.getPointAt(0.5)});
@@ -1681,12 +1743,27 @@ function buildScene(){
 
 /*PEOPLE*/
   /* --- 海、雲、星 --- */
-  const wGeo=new T.PlaneGeometry(1400,1400,72,72); wGeo.rotateX(-Math.PI/2);
-  const waterMat=new T.MeshStandardMaterial({color:'#3a97aa',flatShading:true,roughness:.55,metalness:.05,transparent:true,opacity:.94});
-  const water=new T.Mesh(wGeo,waterMat); water.position.y=-0.3; water.receiveShadow=true; scene.add(water);
-  const wBase=Float32Array.from(wGeo.attributes.position.array);
-  function animateWater(t){ const arr=wGeo.attributes.position.array; for(let i=0;i<arr.length;i+=3){ const x=wBase[i], z=wBase[i+2]; arr[i+1]=Math.sin(x*0.16+t*0.9)*0.22+Math.cos(z*0.13+t*1.1)*0.18; } wGeo.attributes.position.needsUpdate=true; wGeo.computeVertexNormals(); }
-  animateWater(0);
+  // 海面只上傳時間。將網格集中在群島範圍內，外圍仍延伸到地平線。
+  const seaSteps=handheld?40:56, wGeo=new T.PlaneGeometry(176,176,seaSteps,seaSteps);
+  wGeo.rotateX(-Math.PI/2);
+  const wp=wGeo.attributes.position;
+  for(let i=0;i<wp.count;i++){
+    const x=wp.getX(i), z=wp.getZ(i);
+    if(Math.abs(x)>87.9) wp.setX(i,Math.sign(x)*700);
+    if(Math.abs(z)>87.9) wp.setZ(i,Math.sign(z)*700);
+  }
+  const waveTime={value:0};
+  const waterMat=new T.MeshStandardMaterial({color:'#328ca0',flatShading:true,roughness:.48,metalness:.04,transparent:true,opacity:.96});
+  waterMat.onBeforeCompile=shader=>{
+    shader.uniforms.waveTime=waveTime;
+    shader.vertexShader='uniform float waveTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      transformed.y += .135*sin(position.x*.38+position.z*.17+waveTime)
+                     + .095*cos(position.z*.62-waveTime*1.18)
+                     + .05*sin((position.x-position.z)*.91-waveTime*.74);
+    `);
+  };
+  const water=new T.Mesh(wGeo,waterMat); water.position.y=-.24; water.receiveShadow=true; scene.add(water);
   const cloudMat=new T.MeshStandardMaterial({color:'#ffffff',flatShading:true,roughness:1,transparent:true,opacity:.95});
   const clouds=[]; let cloudsOn=true;
   for(let i=0;i<10;i++){ const c=new T.Group(); for(let k=0;k<3;k++){ const m=new T.Mesh(new T.IcosahedronGeometry(1.4+rnd()*1.2,0),cloudMat); m.position.set(k*1.8-1.8,rnd()*0.5,rnd()*0.8); c.add(m); } c.userData={a:rnd()*Math.PI*2,r:100+rnd()*40,y:40+rnd()*10,sp:0.006+rnd()*0.008}; scene.add(c); clouds.push(c); }
@@ -1695,14 +1772,18 @@ function buildScene(){
   sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));
   const stars=new T.Points(sg,new T.PointsMaterial({color:'#dfe9ff',size:1.6,sizeAttenuation:true,fog:false})); scene.add(stars);
 
+  const chapterMeshes=[];
   /* --- 合併靜態零件 --- */
   {
     const animated=new Set(spinners.map(x=>x.o).concat(beams));
     spinners.forEach(x=>bake(x.o));
     Object.keys(islands).forEach(k=>{ const I=islands[k];
       I.islets.forEach(s=>{
-        const model=lmGroups[Object.keys(lmGroups).find(id=>lmGroups[id].parent===s.ig)];
-        if(model) bake(model,c=>animated.has(c),true);
+        const model=lmGroups[s.ig.userData.lmId];
+        if(model){
+          const solid=bake(model,c=>animated.has(c),true);
+          if(solid) chapterMeshes.push({geo:solid.geometry,center:I.pos.clone().add(s.c)});
+        }
         s.grow.forEach(sg=>bake(sg,c=>c===sg.userData.flag));
         bake(s.ig,c=>c===model||s.grow.includes(c)||c===s.fog,true);
       });
@@ -1737,8 +1818,8 @@ function buildScene(){
     {h:0,   top:'#050c1c',bot:'#1d3352',sea:'#1f4a5e',hemi:'#8fa8d6',gnd:'#2b2a3a',hi:0.6, sun:'#b8c8ff',si:0.45,star:1,  lamp:1.3,cloud:0},
     {h:4.8, top:'#050c1c',bot:'#1d3352',sea:'#1f4a5e',hemi:'#8fa8d6',gnd:'#2b2a3a',hi:0.6, sun:'#b8c8ff',si:0.45,star:1,  lamp:1.3,cloud:0},
     {h:6,   top:'#7a9ad0',bot:'#fbd2a8',sea:'#5aa3b5',hemi:'#fff0e0',gnd:'#8a7460',hi:0.68,sun:'#ffc08a',si:0.72,star:0.15,lamp:0.8,cloud:0.8},
-    {h:7.5, top:'#6fb9dc',bot:'#e3f3f5',sea:'#3a97aa',hemi:'#ffffff',gnd:'#8a7a5a',hi:0.62,sun:'#fff6e6',si:0.8, star:0,  lamp:0.4,cloud:1},
-    {h:16.5,top:'#6fb9dc',bot:'#e3f3f5',sea:'#3a97aa',hemi:'#ffffff',gnd:'#8a7a5a',hi:0.62,sun:'#fff6e6',si:0.8, star:0,  lamp:0.4,cloud:1},
+    {h:7.5, top:'#6fb9dc',bot:'#e3f3f5',sea:'#287f9b',hemi:'#ffffff',gnd:'#8a7a5a',hi:0.57,sun:'#fff1db',si:0.68, star:0,  lamp:0.4,cloud:1},
+    {h:16.5,top:'#6fb9dc',bot:'#e3f3f5',sea:'#287f9b',hemi:'#ffffff',gnd:'#8a7a5a',hi:0.57,sun:'#fff1db',si:0.68, star:0,  lamp:0.4,cloud:1},
     {h:18,  top:'#5a6aac',bot:'#f6a878',sea:'#4d8aa3',hemi:'#ffe0c8',gnd:'#7a6050',hi:0.64,sun:'#ffa868',si:0.66,star:0.25,lamp:1.0,cloud:0.8},
     {h:19.5,top:'#050c1c',bot:'#1d3352',sea:'#1f4a5e',hemi:'#8fa8d6',gnd:'#2b2a3a',hi:0.6, sun:'#b8c8ff',si:0.45,star:1,  lamp:1.3,cloud:0},
     {h:24,  top:'#050c1c',bot:'#1d3352',sea:'#1f4a5e',hemi:'#8fa8d6',gnd:'#2b2a3a',hi:0.6, sun:'#b8c8ff',si:0.45,star:1,  lamp:1.3,cloud:0}
@@ -1753,14 +1834,15 @@ function buildScene(){
     skyUni.top.value.copy(mixC(A.top,B.top,t)); skyUni.bot.value.copy(bot);
     scene.background=bot.clone(); scene.fog.color.copy(bot); waterMat.color.copy(mixC(A.sea,B.sea,t));
     hemi.color.copy(mixC(A.hemi,B.hemi,t)); hemi.groundColor.copy(mixC(A.gnd,B.gnd,t)); hemi.intensity=L(A.hi,B.hi);
-    sun.color.copy(mixC(A.sun,B.sun,t)); sun.intensity=L(A.si,B.si); fill.intensity=L(A.si,B.si)*0.35;
+    sun.color.copy(mixC(A.sun,B.sun,t)); sun.intensity=L(A.si,B.si); fill.intensity=L(A.si,B.si)*.47+.045;
     const star=L(A.star,B.star); stars.visible=star>0.05; stars.material.transparent=true; stars.material.opacity=star;
     const lamp=L(A.lamp,B.lamp); lampMat.emissiveIntensity=lamp; beamMat.opacity=0.1+0.22*(lamp-0.4)/0.9; cloudsOn=L(A.cloud,B.cloud)>0.5;
     // 白天是太陽、夜晚是月亮，沿弧線移動；主光方向也跟著改變（保持一定仰角，避免影子過長）
     const day=h>=6&&h<18.5, th=day?Math.PI*(h-6)/12.5:Math.PI*(((h-18.5)+24)%24)/11.5;
     orbOff.set(-Math.cos(th)*320, 60+190*Math.sin(th), -260);
     orbMat.color.set(day?(h<7.5||h>16.5?'#ffd3a0':'#fff2c2'):'#e8eefc'); haloMat.color.set(day?'#fff6d8':'#9fb4dd'); haloMat.opacity=day?0.22:0.12;
-    sunOff.set(-Math.cos(th)*20, Math.max(18,34*Math.sin(th)), 14);
+    sunOff.set(-Math.cos(th)*24, Math.max(18,30*Math.sin(th)), 17);
+    fill.position.set(-sunOff.x-6,13,-sunOff.z);
     document.documentElement.dataset.skyPhase = day?(h<7.5?'dawn':(h>16.5?'dusk':'day')):'night';
     // 萬聖節：天空偏紫、月亮變成橘色
     // 節慶天空：萬聖節偏紫、新年偏紅、七夕偏粉紅、中秋大月亮
@@ -1778,7 +1860,7 @@ function buildScene(){
 
   /* --- 鏡頭 --- */
   const TAU=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const narrow=()=>window.innerWidth<720;
+  const narrow=()=>window.innerWidth<720 && window.innerHeight>window.innerWidth;
   // 全景距離依螢幕比例調整，直式手機也能看到整圈群島
   const overD=()=>clamp(80/(Math.tan(19*Math.PI/180)*Math.min(1.25,Math.max(0.3,window.innerWidth/window.innerHeight))),205,500);
   const cam={yaw:0.35,pitch:0.92,dist:overD(),target:new T.Vector3(0,0,0)};
@@ -1787,7 +1869,14 @@ function buildScene(){
   if(!reduceMotion){ cam.dist=overD()*2.1; cam.pitch=1.4; cam.yaw=cam.tYaw-0.9; }
   const shortest=(from,to)=>{ let d=((to-from)%TAU+TAU)%TAU; if(d>Math.PI) d-=TAU; return from+d; };
   let W=1,H=1;
-  function resize(){ W=window.innerWidth; H=window.innerHeight; renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix(); }
+  // 直橫向切換時維持既有轉角與使用者的相對縮放。
+  const portraitScale=()=>clamp(.59*H/W,1,1.68);
+  function resize(){
+    const prev=portraitScale();
+    W=window.innerWidth; H=window.innerHeight;
+    if(lmFocus||chapFocus) cam.tDist=clamp(cam.tDist*portraitScale()/prev,4.8,520);
+    renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix();
+  }
   window.addEventListener('resize',resize); resize();
   const off={x:0,y:0}; let fit=1, occT=-1e9, occ={l:0,r:1,t:0,b:1};
   const shown=e=>!!e && !e.hidden && e.getClientRects().length>0 && getComputedStyle(e).visibility!=='hidden';
@@ -1811,14 +1900,14 @@ function buildScene(){
     const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
     if(pointers.size===1){ moved+=Math.abs(dx)+Math.abs(dy); if(moved>5) canvas.classList.add('dragging');
       cam.yaw-=dx*0.006; cam.tYaw=cam.yaw; cam.pitch=clamp(cam.pitch+dy*0.005,0.2,1.35); cam.tPitch=cam.pitch; }
-    else if(pointers.size===2 && pinch0>0){ const [a,b]=[...pointers.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); cam.tDist=clamp(dist0*pinch0/Math.max(d,1),12,520); moved+=99; }
+    else if(pointers.size===2 && pinch0>0){ const [a,b]=[...pointers.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); cam.tDist=clamp(dist0*pinch0/Math.max(d,1),lmFocus||chapFocus?4.8:12,520); moved+=99; }
   });
   function endPointer(e){ const had=pointers.has(e.pointerId); pointers.delete(e.pointerId);
     if(had && e.type==='pointerup' && pointers.size===0 && moved<6){ const h=pick(e.clientX,e.clientY,e.pointerType==='mouse'?30:48); if(h){ if(h.walker!=null){ if(walkers[h.walker].guide) onGuide(); else showBubble(h.walker); } else if(h.hub){ if(!hubFocus) focusHub(); } else if(h.cross!=null){ if(h.cross!==crossFocus) focusCross(h.cross); } else if(h.link!=null){ if(h.link!==linkFocus) focusLink(h.link); } else if(h.lm){ if(CHAP_INFO[h.lm]){ if(h.lm!==chapFocus) focusChap(h.lm); } else if(h.lm!==lmFocus) focusLm(h.lm); } else if(h.isl!==focusId) focusIsland(h.isl); } }
     if(pointers.size<2) pinch0=0; if(!pointers.size) canvas.classList.remove('dragging'); }
   canvas.addEventListener('pointerup',endPointer); canvas.addEventListener('pointercancel',endPointer);
   canvas.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!pointers.size){ setHover(null); canvas.classList.remove('pointing'); } });
-  canvas.addEventListener('wheel',e=>{ e.preventDefault(); markInteracted(); lastInput=performance.now(); cam.tDist=clamp(cam.tDist*(1+Math.sign(e.deltaY)*0.09),12,520); },{passive:false});
+  canvas.addEventListener('wheel',e=>{ e.preventDefault(); markInteracted(); lastInput=performance.now(); cam.tDist=clamp(cam.tDist*(1+Math.sign(e.deltaY)*0.09),lmFocus||chapFocus?4.8:12,520); },{passive:false});
 
   const ray=new T.Raycaster(), ndc=new T.Vector2();
   const bubbleEl=document.createElement('div'); bubbleEl.className='bubble'; bubbleEl.hidden=true; labelsEl.appendChild(bubbleEl);
@@ -1843,11 +1932,28 @@ function buildScene(){
   /* --- 迴圈 --- */
   const v=new T.Vector3(), routeCol=new T.Color();
   let last=performance.now(), time=0;
-  let paused=false;
+  let paused=false, pendingFrame=0;
+  function scheduleFrame(){
+    if(!pendingFrame && !paused && !document.hidden) pendingFrame=requestAnimationFrame(frame);
+  }
+  function stopFrame(){
+    if(pendingFrame) cancelAnimationFrame(pendingFrame);
+    pendingFrame=0;
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) stopFrame();
+    else { last=performance.now(); scheduleFrame(); }
+  });
   let firstFrameDone=false;
   function frame(now){
-    if(paused) return;
-    const dt=Math.min(0.05,(now-last)/1000); last=now; time+=dt; const lmF=lmFocus||chapFocus;
+    pendingFrame=0;
+    if(paused || document.hidden) return;
+    // 避免在高更新率手機持續全速渲染，拖曳或鏡頭飛行仍可到 60 Hz。
+    const movingCamera=pointers.size || Math.abs(cam.dist-cam.tDist)>.1 || cam.target.distanceToSquared(cam.tTarget)>.01;
+    if(firstFrameDone && handheld && now-last < (movingCamera?15:panel.hidden?31:79)){
+      scheduleFrame(); return;
+    }
+    const dt=Math.min(.1,Math.max(0,(now-last)/1000)); last=now; if(!reduceMotion) time+=dt; const lmF=lmFocus||chapFocus;
     if(!interacted && !reduceMotion) cam.tYaw+=dt*0.05;
     if(lmF && panel.hidden && !reduceMotion && !pointers.size && now-lastInput>2500) cam.tYaw+=dt*0.22;
     const k=reduceMotion?1:1-Math.pow(0.003,dt);
@@ -1858,7 +1964,9 @@ function buildScene(){
     // 依介面實際遮住的範圍，把鏡頭目標放到「沒被擋住」的區域正中央，並在可視範圍變小時拉遠一點
     if(now-occT>250){ occT=now; measureOcc(); }
     const tx=W/2-(occ.l+occ.r)/2, ty=H/2-(occ.t+occ.b)/2;
-    const fitT=clamp(Math.max(H*0.8/(occ.b-occ.t), W*0.82/(occ.r-occ.l)),1,1.9);
+    const fitT=lmF
+      ? clamp(Math.max(H*.58/(occ.b-occ.t), Math.min(H*.54,W*.79)/(occ.r-occ.l)),1,1.9)
+      : clamp(Math.max(H*.8/(occ.b-occ.t), W*.82/(occ.r-occ.l)),1,1.9);
     off.x+=(tx-off.x)*k; off.y+=(ty-off.y)*k; fit+=(fitT-fit)*k; camera.setViewOffset(W,H,off.x,off.y,W,H);
     scene.fog.near=cam.dist*0.9; scene.fog.far=cam.dist*2.6+80;
     const sc=clamp(cam.dist*0.55,10,70), shc=sun.shadow.camera, sd=Math.max(30,sc*1.4);
@@ -1899,10 +2007,15 @@ function buildScene(){
       const s4=s.grow[3]; if(s4 && s4.visible && !reduceMotion){ const sp=s4.userData.spin; sp.rotation.y+=dt*1.2; sp.position.y=3.6+Math.sin(time*1.5+s.la)*0.18; s4.userData.ring.material.opacity=0.45+0.25*Math.sin(time*2.4+s.la); }
       const s3=s.grow[2]; if(s3 && s3.visible && s3.userData.flag && !reduceMotion){ s3.userData.flag.rotation.y=Math.sin(time*1.8+s.la)*0.25; s3.userData.halo.material.opacity=0.35+0.2*Math.sin(time*2+s.la); }
     });
-    if(!reduceMotion){ animateWater(time); spinners.forEach(o=>o.o.rotation[o.ax]+=dt*o.sp); beams.forEach(b=>b.rotation.y+=dt*0.9); clouds.forEach(c=>c.userData.a+=dt*c.userData.sp); }
+    if(!reduceMotion){ waveTime.value=time; spinners.forEach(o=>o.o.rotation[o.ax]+=dt*o.sp); beams.forEach(b=>b.rotation.y+=dt*0.9); clouds.forEach(c=>c.userData.a+=dt*c.userData.sp); }
     clouds.forEach(c=>{ c.visible=cloudsOn && cam.dist<230; const u=c.userData; c.position.set(Math.sin(u.a)*u.r,u.y,Math.cos(u.a)*u.r); c.rotation.y=u.a; });
     Object.keys(lmGroups).forEach(id=>{ const g=lmGroups[id]; const want=LMS*((hover&&hover.lm===id)||(S&&S.o.scope==='lm'&&S.o.id===id)?1.1:1); g.userData.s+=(want-g.userData.s)*k; g.scale.setScalar(g.userData.s); });
 
+    // 正面觀看時約 2–3 個像素以下的線條退場，保留地標與點擊範圍。
+    for(const {geo,center} of chapterMeshes){
+      const near=camera.position.distanceToSquared(center)<38*38;
+      geo.setDrawRange(0,near?geo.index.count:geo.userData.baseCount);
+    }
     renderer.render(scene,camera);
     if(!firstFrameDone){ firstFrameDone=true; if(window.__firstFrame) window.__firstFrame(); }
 
@@ -1925,7 +2038,7 @@ function buildScene(){
     const labs=[];
     Object.keys(lmGroups).forEach(id=>{
       const g=lmGroups[id], el=lmLabel[id]||chapLabel[id], islId=(LM_INFO[id]||CHAP_INFO[id]).isl;
-      const show=focusId===islId && cam.dist<(islands[islId].arch?90:70);
+      const show=focusId===islId && cam.dist<=(islands[islId].arch?90:70);
       if(!show){ if(!el.hidden) el.hidden=true; return; }
       el.hidden=false;
       if(g.userData.top==null){ g.userData.top=new T.Box3().setFromObject(g).max.y; }
@@ -1964,13 +2077,13 @@ function buildScene(){
       el.style.transform='translate('+sx.toFixed(1)+'px,'+sy.toFixed(1)+'px) translate(-50%,-50%)';
       el.style.opacity=op; el.style.pointerEvents=op>0.5?'auto':'none';
     });
-    requestAnimationFrame(frame);
+    scheduleFrame();
   }
-  requestAnimationFrame(frame);
+  scheduleFrame();
 
   return {
-    pause(){ paused=true; },
-    resume(){ if(!paused) return; paused=false; last=performance.now(); requestAnimationFrame(frame); },
+    pause(){ paused=true; stopFrame(); },
+    resume(){ if(!paused) return; paused=false; last=performance.now(); scheduleFrame(); },
     focus(id){ const I=islands[id]; cam.tTarget.set(I.pos.x,0.8,I.pos.z); cam.tYaw=shortest(cam.tYaw,I.angle); if(I.arch){ cam.tPitch=0.98; cam.tDist=narrow()?90:46; } else { cam.tPitch=0.62; cam.tDist=(narrow()?44:30)*(I.R/8.4); } },
     overview(){ cam.tTarget.set(0,0,0); cam.tPitch=0.92; cam.tDist=overD(); },
     focusHub(){ cam.tTarget.set(0,0.6,0); cam.tPitch=0.82; cam.tDist=narrow()?52:34; lastInput=performance.now(); },
@@ -2001,7 +2114,7 @@ function buildScene(){
         let lv=0; for(let k=1;k<=4;k++) if(st.filter(x=>x>=k).length>=need) lv=k;
         I.mainGrow.forEach((sg,k)=>{ sg.visible=lv>k; });
         if(I.mainStage>=0 && lv>I.mainStage && !reduceMotion){ I.mainGrow[lv-1].userData.pop=1; } I.mainStage=lv; }); },
-    focusLm(id){ const g=lmGroups[id]; if(!g) return; const bb=new T.Box3().setFromObject(g), sz=new T.Vector3(), c=new T.Vector3(); bb.getSize(sz); bb.getCenter(c); const span=Math.max(sz.x,sz.y,sz.z); cam.tTarget.set(c.x,c.y,c.z); cam.tYaw=shortest(cam.tYaw,g.userData.angle); cam.tPitch=0.5; cam.tDist=(span*2.4+2.5)*(narrow()?1.45:1); lastInput=performance.now(); }
+    focusLm(id){ const g=lmGroups[id]; if(!g) return; const bb=new T.Box3().setFromObject(g), sz=new T.Vector3(), c=new T.Vector3(); bb.getSize(sz); bb.getCenter(c); const span=Math.max(sz.x,sz.y,sz.z); cam.tTarget.set(c.x,c.y,c.z); cam.tYaw=shortest(cam.tYaw,g.userData.angle); cam.tPitch=0.5; cam.tDist=(span*2.12+1.9)*portraitScale(); lastInput=performance.now(); }
   };
 }
 })();

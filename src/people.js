@@ -84,7 +84,7 @@
     wdh4:[{n:'種植園商人',d:'高帽、抱著貨箱。哥倫布大交換讓各大洲物產流通',top:'#5a3a2a',bottom:'#2b2b33',skin:'#f1d2b4',hat:'tophat',hatC:'#1d1d22',prop:'teabox'}],
     wdh5:[{n:'工廠工人',d:'鴨舌帽、搬著貨箱。工業革命讓機器取代手工生產',top:'#5a6a7a',bottom:'#3a3a3a',skin:'#f1d2b4',hat:'cap',hatC:'#3a3a3a',prop:'box'}],
     wdh6:[{n:'殖民地探險家',d:'寬簷帽、拿著地圖。帝國主義時期列強瓜分亞非',top:'#c8b48a',bottom:'#8a7650',skin:'#f1d2b4',hat:'brim',hatC:'#d6c49a',prop:'map'}],
-    wdh7:[{n:'一戰士兵',d:'鋼盔、背著步槍。兩次世界大戰改變了現代世界',top:'#6b6a4a',bottom:'#5a5a3a',skin:'#f1d2b4',hat:'helmet',hatC:'#5a5a3a',prop:'musket'}],
+    wdh7:[{n:'國際會議代表',d:'手持議程。二戰後，各國透過聯合國討論和平與安全問題',top:'#335571',bottom:'#253d57',skin:'#f1d2b4',hair:'#5a432e',prop:'book',tie:1}],
     twg1:[{n:'地圖測繪員',d:'戴帽子、拿著地圖。經緯度與比例尺是讀地圖的基本功',top:'#e2702d',bottom:'#3a4a5a',skin:'#d9a77c',hat:'cap',hatC:'#2f5d9a',prop:'map'}],
     twg2:[{n:'海岸巡察員',d:'戴帽、拿著登山杖。臺灣有岩岸、沙岸、珊瑚礁與斷層海岸',top:'#3a6a8a',bottom:'#2b3a4a',skin:'#d9a77c',hat:'cap',hatC:'#f4f6f8',prop:'pole'}],
     twg3:[{n:'氣象觀測員',d:'穿著雨衣、拿著筆記。臺灣冬季東北季風、夏季西南季風',top:'#e3b23c',bottom:'#3a4a5a',skin:'#e8c4a0',hat:'hood',hatC:'#e3b23c',prop:'book'}],
@@ -94,14 +94,14 @@
     twg7:[{n:'文史導覽員',d:'拿著舊地圖。地名記錄了地方的地形與開發歷史',top:'#8a5a3a',bottom:'#3a3a3a',skin:'#e8c4a0',hat:'cap',hatC:'#8a5a3a',prop:'map'}],
     twg8:[{n:'有機小農',d:'戴斗笠、抱著稻穗。地產地消可以縮短食物里程',top:'#6a8f5a',bottom:'#4a4a4a',skin:'#b9805a',hat:'conical',hatC:'#d6b56b',prop:'rice'}],
     asg1:[{n:'黃土高原農民',d:'包頭巾、扛著農具。黃河流經黃土高原，含沙量很高',top:'#8a6a45',bottom:'#3a3a3a',skin:'#c9905e',hat:'scarf',hatC:'#f4f1ea',prop:'pole'}],
-    asg2:[{n:'草原牧民',d:'穿蒙古袍、拿著套馬桿。內蒙古與新疆以畜牧業為主',top:'#3e6f8f',robe:1,skin:'#c9905e',hat:'skullcap',hatC:'#c0392b',prop:'spear'}],
+    asg2:[{n:'港口調度員',d:'核對貨櫃清單。沿海港口連結製造業和國際市場',top:'#dd6a2f',bottom:'#36516a',skin:'#c9905e',hat:'helmet',hatC:'#ffbe45',prop:'book'}],
     asg3:[{n:'日本上班族',d:'西裝、提公事包。日本以加工貿易發展經濟',top:'#2b2b33',bottom:'#2b2b33',skin:'#e8c4a0',hair:'#1d1d1d',prop:'briefcase',tie:1}],
     asg4:[{n:'東南亞稻農',d:'戴斗笠、抱著稻穗。季風亞洲盛產稻米',top:'#3e7f9a',bottom:'#2b2b2b',skin:'#b9805a',hat:'conical',hatC:'#d6b56b',prop:'rice'}],
     asg5:[{n:'沙漠商隊',d:'包著頭巾、長袍。西亞與北非氣候乾燥，石油豐富',top:'#efe6cf',robe:1,skin:'#c9905e',hat:'scarf',hatC:'#f4f1ea',prop:'map'}],
     wdg1:[{n:'南極科學家',d:'橘色防寒衣、插著國旗。南極只能用於和平與科學研究',top:'#e2702d',bottom:'#3a3a4a',skin:'#f1d2b4',hat:'hood',hatC:'#e2702d',prop:'flag',flagC:'#2f74b5'}],
     wdg2:[{n:'草原嚮導',d:'拿著長杖。東非熱帶草原有豐富的野生動物',top:'#c0392b',robe:1,skin:'#7a5236',hat:'band',hatC:'#e3b23c',hair:'#1d1d1d',prop:'spear'}],
     wdg3:[{n:'荷蘭花農',d:'戴帽、提著籃子。荷蘭以圍海造陸、風車與鬱金香聞名',top:'#2f74b5',bottom:'#3a3a3a',skin:'#f1d2b4',hat:'cap',hatC:'#e2702d',prop:'shopbag'}],
-    wdg4:[{n:'牛仔',d:'寬簷帽、手持繩索。美國中部農牧業大規模機械化',top:'#a0522d',bottom:'#2f4a6a',skin:'#f1d2b4',hat:'brim',hatC:'#8a6a45',prop:'pole'}],
+    wdg4:[{n:'牛仔',d:'寬簷帽、手持長杖。美國中部有大規模機械化農業',top:'#a0522d',bottom:'#2f4a6a',skin:'#f1d2b4',hat:'brim',hatC:'#8a6a45',prop:'pole'}],
     soc1:[{n:'戶政人員',d:'制服、手拿文件。公民身分讓我們享有權利也負擔義務',top:'#2f5d9a',bottom:'#2b2b33',skin:'#e8c4a0',hair:'#1d1d1d',prop:'book'}],
     soc2:[{n:'性平教育志工',d:'拿著彩色旗幟。性別平等是尊重每個人的選擇',top:'#c9567a',bottom:'#3a3a4a',skin:'#d9a77c',hair:'#2b1d14',prop:'flag',flagC:'#e3b23c'}],
     soc3:[{n:'爸爸',d:'提著購物袋準備煮晚餐。家事由家人一起分擔',top:'#5a8f6a',bottom:'#3a4a5a',skin:'#e8c4a0',hair:'#1d1d1d',prop:'shopbag'}],
@@ -110,7 +110,7 @@
     soc6:[{n:'交通導護',d:'拿著指揮旗。遵守社會規範讓生活更有秩序',top:'#e3b23c',bottom:'#2b2b33',skin:'#d9a77c',hat:'cap',hatC:'#e3b23c',prop:'flag',flagC:'#c0392b'}],
     law1:[{n:'投票的公民',d:'手拿選票。主權在民是民主政治的核心',top:'#4a90b8',bottom:'#2f3a4a',skin:'#d9a77c',hair:'#1d1d1d',prop:'ballot'}],
     law2:[{n:'立法委員',d:'西裝、拿著法案。立法院審議法律與預算',top:'#2b2b33',bottom:'#2b2b33',skin:'#e8c4a0',hair:'#3a3a3a',prop:'book',tie:1}],
-    law3:[{n:'競選志工',d:'戴帽、揮舞旗子。選舉是最重要的政治參與',top:'#e2702d',bottom:'#2f3a4a',skin:'#d9a77c',hat:'cap',hatC:'#e2702d',prop:'flag',flagC:'#2f74b5'}],
+    law3:[{n:'競選志工',d:'戴帽、揮舞旗子。選舉是政治參與的一種方式',top:'#e2702d',bottom:'#2f3a4a',skin:'#d9a77c',hat:'cap',hatC:'#e2702d',prop:'flag',flagC:'#2f74b5'}],
     law4:[{n:'里長',d:'提著公事包到處服務。地方自治由居民自己決定地方事務',top:'#6a8f5a',bottom:'#3a3a3a',skin:'#d9a77c',hair:'#6a6a6a',prop:'briefcase'}],
     law5:[{n:'法學教授',d:'拿著法典。憲法的位階最高',top:'#5a3a2a',bottom:'#2b2b33',skin:'#e8c4a0',hair:'#6a6a6a',beard:1,prop:'book'}],
     law6:[{n:'調解委員',d:'拿著契約書。民事糾紛可以和解、調解或訴訟',top:'#3e6f8f',bottom:'#2b2b33',skin:'#e8c4a0',hair:'#3a3a3a',prop:'scroll'}],
@@ -234,7 +234,7 @@
     const p=makePerson(sp); peopleGroup.add(p.g);
     p.blob=new T.Mesh(blobGeo,blobMat); p.blob.raycast=()=>{}; p.blob.renderOrder=4; peopleGroup.add(p.blob);
     p.g.traverse(o=>{ o.userData.walker=walkers.length; });
-    const w=Object.assign({p,sp,unit,pos:new T.Vector3(),target:new T.Vector3(),wait:rnd()*2,phase:rnd()*6,speed:0.45+rnd()*0.25,head:rnd()*TAU0},conf);
+    const w=Object.assign({p,sp,unit,pos:new T.Vector3(),target:new T.Vector3(),wait:rnd()*2,phase:rnd()*6,speed:0.45+rnd()*0.25,head:rnd()*TAU0,stride:0,breath:walkers.length*2.4},conf);
     if(w.bridge){ w.t=rnd(); w.dirT=rnd()<0.5?1:-1; }
     else { pickTarget(w); w.pos.copy(w.target); pickTarget(w); }
     walkers.push(w); return w;
@@ -250,7 +250,7 @@
   ISLANDS.forEach(isl=>{
     const I=islands[isl.id];
     if(isl.ready){
-      isl.lms.forEach(l=>{ const s=islets[l.id]; const c=I.pos.clone().add(s.c); (PEOPLE[l.id]||[]).forEach(sp=>addWalker(sp,l.unit,{center:c,ring:true,rMin:1.9,rMax:2.3})); });
+      isl.lms.forEach(l=>{ const s=islets[l.id]; const c=I.pos.clone().add(s.c); (PEOPLE[l.id]||[]).forEach(sp=>addWalker(sp,l.unit,{center:c,ring:true,rMin:2.04,rMax:2.31})); });
       // 有代表模型的主島：原本的島嶼小人在主島上散步
       if(isl.decor) (PEOPLE[isl.id]||[]).forEach(sp=>addWalker(sp,isl.name,{center:I.pos,ring:true,rMin:2.8,rMax:3.3}));
     } else {
@@ -271,28 +271,44 @@
     walkers.forEach(w=>{
       if(doLod){ const on=w.guide || (!far && ((w.pos.x-tx)**2+(w.pos.z-tz)**2)<R2); if(w.p.g.visible!==on){ w.p.g.visible=on; w.p.blob.visible=on; } }
       if(visibilityOnly || !w.p.g.visible) return;
-      let moving=false;
+      const previousX=w.pos.x, previousZ=w.pos.z;
+      let lift=0;
       if(w.bridge){
         const b=w.bridge;
         if(w.wait>0){ w.wait-=dt; }
-        else { w.t+=w.dirT*dt*w.speed/b.len; moving=true; if(w.t>1||w.t<0){ w.t=Math.max(0,Math.min(1,w.t)); w.dirT*=-1; w.wait=1.5+rnd()*2.5; } }
+        else { w.t+=w.dirT*dt*w.speed/b.len; if(w.t>1||w.t<0){ w.t=Math.max(0,Math.min(1,w.t)); w.dirT*=-1; w.wait=1.5+rnd()*2.5; } }
         const t=w.t; w.pos.lerpVectors(b.A,b.B,t); w.pos.y=b.hAt(t)+0.035;
         const hd=Math.atan2((b.B.x-b.A.x)*w.dirT,(b.B.z-b.A.z)*w.dirT); w.head+=(((hd-w.head+Math.PI)%TAU0+TAU0)%TAU0-Math.PI)*Math.min(1,dt*6);
       } else {
         const dx=w.target.x-w.pos.x, dz=w.target.z-w.pos.z, d=Math.hypot(dx,dz);
         if(w.wait>0) w.wait-=dt;
         else if(d<0.06){ w.wait=1+rnd()*3; pickTarget(w); }
-        else { const st=Math.min(d,w.speed*dt); w.pos.x+=dx/d*st; w.pos.z+=dz/d*st; moving=true;
+        else { const st=Math.min(d,w.speed*dt); w.pos.x+=dx/d*st; w.pos.z+=dz/d*st;
           const hd=Math.atan2(dx,dz); w.head+=(((hd-w.head+Math.PI)%TAU0+TAU0)%TAU0-Math.PI)*Math.min(1,dt*6); }
         w.pos.y=w.y!=null?w.y:0.55;
-        if(w.jump>0){ w.jump=Math.max(0,w.jump-dt*1.6); w.pos.y+=Math.sin(w.jump*Math.PI*2)*0.35*(w.jump>0.5?1:0.6); }
+        if(w.jump>0){ w.jump=Math.max(0,w.jump-dt*1.6); lift=Math.abs(Math.sin(w.jump*Math.PI*2))*.35*(w.jump>.5?1:.6); }
       }
-      if(moving) w.phase+=dt*9;
-      const sw=moving?Math.sin(w.phase)*0.55:0;
-      w.p.legL.rotation.x=sw; w.p.legR.rotation.x=-sw;
-      w.p.armL.rotation.x=-sw*0.8; w.p.armR.rotation.x=(w.sp.prop&&w.sp.prop!=='none'&&w.sp.prop!=='saber')?-0.5:sw*0.8;
-      w.p.g.position.set(w.pos.x,w.pos.y+(moving?Math.abs(Math.sin(w.phase))*0.025:0),w.pos.z);
-      w.p.g.rotation.y=w.head;
+      // 每半週期走一個步長，停下時收步。腳掌最低點貼地，另一腳屈起。
+      const travel=Math.hypot(w.pos.x-previousX,w.pos.z-previousZ), scale=w.p.g.scale.x;
+      w.phase+=travel*Math.PI/(.245*scale);
+      w.stride+=((travel>0?1:0)-w.stride)*(1-Math.exp(-dt*12));
+      w.breath+=dt*2.46;
+      const idle=Math.sin(w.breath)*(1-w.stride), swing=Math.sin(w.phase)*.39*w.stride;
+      const passing=Math.cos(w.phase)*.044*w.stride;
+      function stepLeg(leg,a,raise){
+        leg.rotation.x=a;
+        // 鞋底 y=-.318，前後緣 z=.104 / -.056，繞髖旋轉後補償高度。
+        leg.position.y=.318*Math.cos(a)+Math.sin(a)*(a>0?.104:-.056)-.318+Math.max(0,raise);
+      }
+      stepLeg(w.p.legL,swing,passing); stepLeg(w.p.legR,-swing,-passing);
+      w.p.armL.rotation.x=-swing*.82+.046*idle;
+      const holding=w.sp.prop && w.sp.prop!=='none' && w.sp.prop!=='saber';
+      w.p.armR.rotation.x=holding?-.5+swing*.19+.031*idle:swing*.82-.046*idle;
+      w.p.armL.rotation.z=-.072-.04*idle;
+      w.p.armR.rotation.z=.072+.04*idle;
+      w.p.g.position.set(w.pos.x,w.pos.y+lift,w.pos.z);
+      w.p.g.rotation.y=w.head+.041*idle+.046*swing;
+      w.p.blob.scale.setScalar(1-.65*lift);
       w.p.blob.position.set(w.pos.x,w.pos.y+0.012,w.pos.z);
     });
   }

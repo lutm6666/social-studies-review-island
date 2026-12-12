@@ -456,6 +456,23 @@ body.sound-off .snd-btn .snd-wave{display:none}
 .hubc{display:inline-flex;align-items:center;gap:4px;margin-right:4px}
 .hubc b{color:var(--ink)}
 
+/* 低高度橫向：左側閱讀，右側保留可拖曳的地標，底列可橫向捲動。 */
+@media (orientation:landscape) and (max-height:520px) and (min-width:540px){
+  .ui{gap:6px;padding-block:calc(6px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+  .bottom{gap:6px}
+  .hint.gone{display:none}
+  .hud{max-height:calc(100% - 126px);overflow-y:auto}
+  body.focused .hud{padding:0;overflow:visible}
+  .card{
+    position:fixed;left:max(12px,env(safe-area-inset-left,0px));
+    bottom:calc(var(--dock-h,82px) + 6px);
+    width:min(38vw,330px);max-height:calc(100% - var(--dock-h,82px) - 64px - env(safe-area-inset-top,0px));
+    overflow:auto;gap:4px;padding:9px 11px;
+  }
+  .card-title{font-size:18px}
+  .card-row .btn{padding-inline:4px;font-size:15px}
+  .card-row{gap:4px}
+}
 </style>
 
 <canvas id="scene" aria-label="可以拖曳旋轉的 3D 社會科群島"></canvas>
