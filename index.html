@@ -6961,13 +6961,35 @@ function buildScene(){
   const MODELS={
     // 臺灣史島主島：清代臺北府城北門（承恩門）
     citygate(){ const g=new T.Group();
-      g.add(box(2.4,1.0,1.6,'#9a8f7e')); g.add(box(2.5,0.08,1.7,'#857a69',0,1.0,0));
-      g.add(box(0.62,0.6,0.06,'#2e2620',0,0,0.79)); const ar=M(new T.CylinderGeometry(0.31,0.31,0.06,12,1,false,Math.PI/2,Math.PI),'#2e2620',0,0.6,0.79); ar.rotation.x=Math.PI/2; g.add(ar);
-      for(let i=0;i<6;i++) g.add(box(0.36,0.04,0.02,'#8a7f6e',-0.95+i*0.38,0.25+((i%2)*0.3),0.81));
+      // 拱洞直接挖穿城臺，兩側都能看到遠景。
+      const wall=new T.Shape();
+      wall.moveTo(-1.2,0); wall.lineTo(-.33,0); wall.lineTo(-.33,.5);
+      wall.absarc(0,.5,.33,Math.PI,0,true);
+      wall.lineTo(.33,0); wall.lineTo(1.2,0); wall.lineTo(1.2,1); wall.lineTo(-1.2,1); wall.closePath();
+      g.add(M(new T.ExtrudeGeometry(wall,{depth:1.6,curveSegments:8,bevelEnabled:false}),'#ad8970',0,0,-.8));
+      g.add(box(2.5,.08,1.7,'#776051',0,1,0));
+      for(const side of [-1,1]){
+        const z=.81*side;
+        for(let j=-5;j<=5;j++){
+          const a=j*Math.PI/11;
+          const stone=box(.105,.105,.06,j%2?'#e8c49b':'#f7dbac',.385*Math.sin(a),.45+.385*Math.cos(a),z);
+          stone.rotation.z=-a; g.add(stone);
+        }
+        for(const sign of [-1,1]){
+          g.add(box(.11,.51,.06,'#e4c29b',sign*.385,0,z));
+          for(let k=0;k<4;k++) g.add(box(.32,.082,.025,'#916957',sign*(.69+.27*(k%2)),.11+.21*k,z));
+          for(const x of [.27,.67]) g.add(box(.06,.62,.06,'#7c2b23',sign*x,1.08,.51*side));
+          g.add(box(.18,.065,.17,'#fee2a3',sign*.69,1.63,.52*side));
+        }
+      }
       g.add(box(1.5,0.62,1.0,'#b5503a',0,1.08,0)); [-0.45,0.45].forEach(x=>g.add(box(0.22,0.26,0.03,'#3b2418',x,1.25,0.51))); g.add(box(0.22,0.3,0.03,'#3b2418',0,1.08,0.51));
       g.add(box(0.46,0.16,0.03,'#2f5d9a',0,1.5,0.53)); g.add(box(0.36,0.06,0.035,'#e3b23c',0,1.55,0.535));
-      g.add(box(1.9,0.07,1.3,'#4a3a33',0,1.7,0)); g.add(prism(0.62,1.8,'#5a463c',0,1.77+0.5*0.62*0.55,0,0.55));
-      g.add(box(1.86,0.07,0.09,'#3e302a',0,1.98,0)); [-1,1].forEach(s=>{ const t=box(0.3,0.06,0.09,'#3e302a',s*1.02,2.0,0); t.rotation.z=s*0.45; g.add(t); });
+      g.add(box(1.9,0.07,1.3,'#4a3a33',0,1.7,0)); g.add(prism(.71,1.98,'#245054',0,1.92,0,.46));
+      for(let k=-6;k<=6;k++) for(const side of [-1,1]){
+        const rib=box(.034,.038,.8,'#52817a',k*.15,1.985,.31*side);
+        rib.rotation.x=side*.67; g.add(rib);
+      }
+      g.add(box(1.86,0.07,0.09,'#c88637',0,2.23,0)); [-1,1].forEach(s=>{ const t=box(0.3,0.06,0.09,'#edb444',s*1.02,2.28,0); t.rotation.z=s*0.45; g.add(t); });
       return g; },
     voy(){ const g=new T.Group();
       g.add(box(2.6,0.55,2.6,'#b4623d'));
@@ -6977,6 +6999,14 @@ function buildScene(){
       const roof=cone(0.62,0.5,4,'#7a3b26',0,1.65,0); roof.rotation.y=Math.PI/4; g.add(roof);
       g.add(cyl(0.025,0.025,1.3,'#4a3a2c',0.95,1.15,0.95,6));
       ['#d7542b','#f4f1ea','#2f5d9a'].forEach((c,i)=>g.add(box(0.55,0.12,0.02,c,1.23,2.2-i*0.12,0.95)));
+      for(const side of [-1,1]){
+        g.add(box(1.68,.065,.09,'#f5cf96',0,1.09,side*.81),box(.09,.065,1.68,'#f5cf96',side*.81,1.09,0));
+        for(let i=-1;i<=1;i++){
+          g.add(box(.04,.2,.14,'#472f28',side*.8,.75,i*.44));
+          g.add(box(.2,.08,.05,'#dc915d',side*(.42+.22*(i+1)),.2+.11*(i%2),1.31));
+        }
+      }
+      g.add(box(.86,.055,.86,'#8c5031',0,1.6,0));
       // 城門與窗戶
       g.add(box(0.46,0.4,0.06,'#3b2418',0,0,1.3)); const arch=M(new T.CylinderGeometry(0.23,0.23,0.06,10,1,false,Math.PI/2,Math.PI),'#3b2418',0,0.4,1.3); arch.rotation.x=Math.PI/2; g.add(arch);
       [-0.45,0.45].forEach(x=>g.add(box(0.16,0.2,0.03,'#3b2418',x,0.75,0.81))); g.add(box(0.14,0.16,0.03,'#3b2418',0,1.28,0.39));
@@ -7062,15 +7092,29 @@ function buildScene(){
       for(let i=0;i<pts.length-1;i++){ const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
         const s=new T.Group(); s.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2); s.rotation.y=-Math.atan2(dz,dx);
         s.add(box(len+0.06,0.45,0.34,'#b3ab98')); s.add(box(0.14,0.13,0.08,'#9e9684',-len*0.25,0.45,0.15)); s.add(box(0.14,0.13,0.08,'#9e9684',len*0.25,0.45,0.15)); g.add(s); }
-      [0,3,6].forEach(i=>{ const p=pts[i]; g.add(box(0.6,0.9,0.6,'#a39a85',p.x,p.y,p.z)); const r=cone(0.5,0.35,4,'#6b4a35',p.x,p.y+0.9,p.z); r.rotation.y=Math.PI/4; g.add(r); });
+      [0,3,6].forEach(i=>{ const p=pts[i]; g.add(box(0.6,0.9,0.6,'#a39a85',p.x,p.y,p.z)); for(const side of [-1,1]){
+        for(const dx of [-.14,.14]) g.add(box(.09,.21,.035,'#423c37',p.x+dx,p.y+.54,p.z+side*.3));
+        g.add(box(.035,.21,.1,'#423c37',p.x+side*.3,p.y+.54,p.z));
+      }
+      g.add(box(.72,.07,.72,'#74695e',p.x,p.y+.84,p.z));
+      const r=cone(0.5,0.35,4,'#6b4a35',p.x,p.y+0.9,p.z); r.rotation.y=Math.PI/4; g.add(r); });
       return g; },
     pyramid(){ const g=new T.Group();
       const p1=cone(1.45,1.8,4,'#e0bf74',-0.2,0,-0.2); p1.rotation.y=Math.PI/4; g.add(p1);
       const p2=cone(0.75,0.95,4,'#d7b366',1.35,0,0.75); p2.rotation.y=Math.PI/4; g.add(p2);
-      const trunk=cyl(0.06,0.09,1.2,'#8a6a45',-1.35,0,1.05,6); trunk.rotation.z=0.18; g.add(trunk);
+      for(let i=0;i<6;i++){
+        const w=2.12-.32*i;
+        g.add(box(w,.09,w,i%2?'#cca358':'#edcb81',-.2,i*.28,-.2));
+      }
+      g.add(box(.36,.38,.35,'#a67a43',-.2,0,.8),box(.2,.29,.025,'#503a2c',-.2,0,.98));
+      const trunk=cyl(0.06,0.09,1.2,'#8a6a45',-1.35,0,1.05,6); trunk.rotation.z=-0.18; g.add(trunk);
       for(let i=0;i<5;i++){ const leaf=M(new T.ConeGeometry(0.16,0.9,4),'#4f9a45',-1.25,1.2,1.05); leaf.geometry.translate(0,0.45,0); leaf.rotation.y=i*Math.PI*2/5; leaf.rotation.z=1.9; g.add(leaf); }
       return g; },
     yushan(){ const g=new T.Group();
+      for(let i=0;i<10;i++){
+        const a=i*2.4, x=2*Math.sin(a),z=2*Math.cos(a),h=.42+.11*(i%4);
+        g.add(cone(.25,h,6,'#285944',x,0,z),cone(.18,h*.8,6,'#478261',x,h*.42,z));
+      }
       const mg=new T.ConeGeometry(2.1,3.5,8,3); const p=mg.attributes.position;
       for(let i=0;i<p.count;i++){ if(p.getY(i)<0.4){ const k=0.88+rnd()*0.24; p.setX(i,p.getX(i)*k); p.setZ(i,p.getZ(i)*k);} }
       mg.computeVertexNormals(); g.add(M(mg,'#6f8b63',0,1.75,0));
@@ -7084,6 +7128,14 @@ function buildScene(){
       g.add(cyl(0.44,0.44,0.08,'#3d4a52',0,2.85,0,14));
       g.add(M(new T.CylinderGeometry(0.3,0.3,0.4,12),lampMat,0,3.13,0));
       g.add(cone(0.42,0.38,12,'#d04a35',0,3.33,0));
+      for(let j=0;j<10;j++){
+        const a=j*Math.PI/5,x=Math.sin(a),z=Math.cos(a);
+        g.add(cyl(.018,.018,.43,'#253848',x*.3,2.92,z*.3,5));
+        g.add(cyl(.019,.019,.24,'#253848',x*.43,2.91,z*.43,5));
+      }
+      const rail=M(new T.TorusGeometry(.43,.02,4,10),'#344153',0,3.15,0);
+      rail.rotation.x=Math.PI/2; g.add(rail);
+      g.add(box(.23,.48,.08,'#285065',0,.45,.53),cyl(.038,.038,.21,'#daa535',0,3.64,0,6));
       const pivot=new T.Group(); pivot.position.y=3.13;
       const bg=new T.ConeGeometry(0.7,6,20,1,true); bg.translate(0,-3,0); bg.rotateZ(Math.PI/2);
       const beam=new T.Mesh(bg,beamMat); beam.raycast=()=>{}; pivot.add(beam); g.add(pivot); beams.push(pivot);
@@ -7092,17 +7144,31 @@ function buildScene(){
       g.add(box(1.7,0.2,1.7,'#bfb39c'));
       for(let i=0;i<5;i++){ const s=1.2-i*0.18, y=0.2+i*0.55;
         g.add(box(s,0.38,s,'#c9563f',0,y,0));
+        for(const side of [-1,1]){
+          if(side===1) g.add(box(s*1.15,.045,s*1.15,'#ffc65b',0,y+.31,0));
+          g.add(box(s*.3,.24,.03,'#472b2a',0,y+.03,side*s*.5));
+          g.add(box(.03,.24,s*.3,'#472b2a',side*s*.5,y+.03,0));
+          for(const k of [-1,1]) g.add(cyl(.035,.04,.34,'#ffe0a0',side*s*.48,y,k*s*.48,6));
+        }
         const r=cone(s*0.95,0.22,4,'#3d5a50',0,y+0.36,0); r.rotation.y=Math.PI/4; g.add(r); }
       g.add(cyl(0.03,0.03,0.6,'#c9a646',0,3.0,0,6));
       return g; },
     houses(){ const g=new T.Group();
       [[-0.9,0.4,'#e8d5b5','#b5533b'],[0.4,-0.6,'#d9e2e8','#3e6f8f'],[1.0,0.8,'#efe1c8','#6b8f4e']].forEach(([x,z,w,r])=>{
+        g.add(box(.14,.4,.14,'#974c37',x+.29,.58,z-.12));
+        for(const k of [-1,1]){
+          g.add(box(.17,.18,.03,'#32677a',x+k*.26,.24,z+.36),box(.22,.04,.07,'#fff4db',x+k*.26,.21,z+.38));
+          g.add(box(.03,.19,.18,'#32677a',x+k*.45,.23,z));
+        }
         g.add(box(0.9,0.6,0.7,w,x,0,z)); g.add(prism(0.45,1.0,r,x,0.6+0.11,z,0.5)); g.add(box(0.18,0.32,0.03,'#6b4f36',x,0,z+0.36)); });
       g.add(cyl(0.025,0.025,1.4,'#4a4a4a',-0.2,0,1.1,6)); g.add(box(0.4,0.25,0.02,'#d7542b',0.0,1.15,1.1));
       return g; },
     parliament(){ const g=new T.Group();
       g.add(box(2.9,0.18,2.1,'#d9d4c8')); g.add(box(2.65,0.18,1.85,'#e3ded2',0,0.18,0));
       g.add(box(2.3,1.0,1.15,'#eeeae1',0,0.36,-0.25));
+      g.add(box(1.65,.09,.38,'#ece1ce',0,0,1.19),box(.54,.78,.04,'#31576b',0,.36,.33));
+      g.add(cyl(.53,.53,.07,'#997238',0,1.63,-.35,16),cyl(.07,.11,.19,'#cea045',0,2.12,-.35,8));
+      for(let i=0;i<5;i++) for(const y of [.36,1.2]) g.add(box(.24,.085,.24,'#d3bc93',-.84+i*.42,y,.62));
       for(let i=0;i<5;i++) g.add(cyl(0.085,0.095,0.92,'#f6f3ec',-0.84+i*0.42,0.36,0.62,8));
       g.add(box(2.3,0.14,0.5,'#e6e1d6',0,1.28,0.45)); g.add(prism(0.42,2.3,'#e6e1d6',0,1.55,0.45,0.55));
       g.add(cyl(0.48,0.48,0.32,'#e6e1d6',0,1.36,-0.35,14));
@@ -7113,6 +7179,10 @@ function buildScene(){
         const s=new T.Group(); s.position.set(x,0,z); s.rotation.y=(si-1)*0.35;
         s.add(box(0.95,0.42,0.5,'#a47148'));
         [[-0.42,-0.2],[0.42,-0.2],[-0.42,0.2],[0.42,0.2]].forEach(([px,pz])=>s.add(cyl(0.025,0.025,1.05,'#6b4f36',px,0,pz,5)));
+        for(let j=-3;j<=3;j++){
+          s.add(box(.158,.135,.76,j%2?'#fff4d3':c,j*.157,.92,0));
+          s.add(M(new T.IcosahedronGeometry(.081,0),['#e44024','#89be40','#ffbe21'][si],j*.125,.485,.1));
+        }
         s.add(prism(0.42,1.1,c,0,1.15,0,0.5)); g.add(s); });
       for(let i=0;i<5;i++) g.add(cyl(0.2,0.2,0.07,'#e3b23c',0.05,i*0.075,1.2,12));
       return g; },
@@ -7463,7 +7533,11 @@ function buildScene(){
   function tree(parent,x,z,s,kind){
     const g=new T.Group(); g.position.set(x,0.55,z); g.userData.tree=true;
     g.add(cyl(0.07*s,0.1*s,0.45*s,'#7a5536',0,0,0,5));
-    if(kind==='round') g.add(M(new T.IcosahedronGeometry(0.42*s,0),'#5f9e52',0,0.75*s,0));
+    if(kind==='round'){
+      g.add(M(new T.IcosahedronGeometry(.39*s,0),'#488448',0,.69*s,0));
+      g.add(M(new T.IcosahedronGeometry(.3*s,0),'#85b743',-.13*s,.93*s,.06*s));
+      g.add(M(new T.IcosahedronGeometry(.24*s,0),'#72ac4f',.25*s,.76*s,.03*s));
+    }
     else { g.add(cone(0.45*s,1.0*s,6,'#3f7f45',0,0.3*s,0)); g.add(cone(0.33*s,0.75*s,6,'#4c9150',0,0.75*s,0)); }
     parent.add(g);
   }
@@ -7478,6 +7552,12 @@ function buildScene(){
   function islandBody(parent,R,jit,color,seg,y0){
     parent.add(M(jitterGeo(new T.CylinderGeometry(R,R*0.72,2.6,seg,2),jit),'#b49c76',0,-0.95,0));
     parent.add(M(jitterGeo(new T.CylinderGeometry(R*1.09,R*1.15,0.6,seg),jit),'#e2cd9c',0,y0,0));
+    // 海岸碎岩依島形定位，不消耗場景的亂數序列。
+    for(let i=0;i<8;i++){
+      const a=i*2.4+jit(i)*3, r=R*jit(a)*1.065;
+      const rock=M(new T.OctahedronGeometry(.15+.05*(i%3),0),i%2?'#ab9177':'#dab786',Math.sin(a)*r,.19,Math.cos(a)*r);
+      rock.scale.set(1.45,.72,.88); rock.rotation.y=a; parent.add(rock);
+    }
     parent.add(M(jitterGeo(new T.CylinderGeometry(R*0.9,R*0.9,0.2,Math.max(16,seg-8)),jit),color,0,0.45,0));
   }
   function house(parent,x,z,ry,wall,roof){ const h=new T.Group(); h.position.set(x,0.55,z); h.rotation.y=ry;
@@ -7501,7 +7581,7 @@ function buildScene(){
         g.add(box(0.9,0.5,0.03,col,0.47,2.2,0));
       } else {
         // 建造中的島：主島放代表模型與吊車
-        const d=MODELS[isl.decor](); d.scale.setScalar(isl.decor==='yushan'?0.7:0.72); d.position.y=0.55; d.rotation.y=-a+Math.PI; g.add(d);
+        const d=MODELS[isl.decor](); d.scale.setScalar(isl.decor==='yushan' ? .84 : 1); d.position.y=0.55; d.rotation.y=-a+Math.PI; g.add(d);
         if(!isl.ready){ const cr=MODELS.crane(); cr.scale.setScalar(0.7); cr.position.set(Math.sin(a+Math.PI/2)*2.3,0.55,Math.cos(a+Math.PI/2)*2.3); cr.rotation.y=rnd()*6; g.add(cr); }
       }
       // 主島的成長裝飾：全部章節小島都升到某一級，主島才跟著升級
@@ -7537,6 +7617,8 @@ function buildScene(){
         m.position.set(0,0.6,0); m.rotation.y=la;
         m.userData.lmId=l.id; m.userData.s=LMS; m.userData.angle=la; m.userData.h=2.6;
         ig.add(m); lmGroups[l.id]=m;
+        const trim=M(new T.RingGeometry(1.59,1.79,24),'#ead7b4',0,.558,0);
+        trim.rotation.x=-Math.PI/2; trim.castShadow=false; ig.add(trim);
         const pad=M(jitterGeo(new T.CylinderGeometry(1.6,1.72,0.1,10),jit0),'#b09a78',0,0.55,0); pad.castShadow=false; ig.add(pad);
         if(!isl.ready){ islets[l.id]={ig,c,la,grow:[],fog:null,stage:-1,pop:0}; myIslets.push(islets[l.id]);
           const L0=MR*0.92, L1=RR-IR*0.92, len=L1-L0, sp=new T.Group(); sp.rotation.y=la;
@@ -7569,6 +7651,13 @@ function buildScene(){
         const L0=MR*0.92, L1=RR-IR*0.92, len=L1-L0, sp=new T.Group(); sp.rotation.y=la;
         const nP=Math.ceil(len/0.5); for(let k=0;k<nP;k++){ const t=(k+0.5)/nP, zz=L0+t*len, y=0.6+0.28*Math.sin(Math.PI*t); const pl=M(new T.BoxGeometry(0.9,0.06,len/nP+0.03),'#8b6a46',0,y,zz); pl.castShadow=false; sp.add(pl); }
         [-0.42,0.42].forEach(x=>{ for(let k=0;k<=2;k++){ const t=k/2, zz=L0+t*len; sp.add(M(new T.BoxGeometry(0.05,0.38,0.05),'#6b4f36',x,0.6+0.28*Math.sin(Math.PI*t)+0.15,zz)); } });
+        for(const x of [-.42,.42]){
+          for(let k=0;k<3;k++) sp.add(box(.09,.065,.09,'#d79a40',x,.93+(k===1?.28:0),L0+k*len/2));
+          for(const k of [0,1]){
+            const rail=box(.054,.058,Math.hypot(len/2,.28),'#805131',x,1.025,L0+(k+.5)*len/2);
+            rail.rotation.x=(2*k-1)*Math.atan2(.28,len/2); sp.add(rail);
+          }
+        }
         g.add(sp);
       });
       I_islets=myIslets;
@@ -8116,19 +8205,37 @@ function buildScene(){
 
   function makePerson(sp){
     const g=new T.Group(), s=sp.small?0.82:1;
-    const part=(geo,c,x,y,z,parent)=>{ const m=M(geo,c,x,y,z); m.raycast=()=>{}; (parent||g).add(m); return m; };
+    let mount=g;
+    const part=(geo,c,x,y,z,parent)=>{ const m=M(geo,c,x,y,z); m.raycast=()=>{}; (parent||mount).add(m); return m; };
     const hip=new T.Group(); hip.position.y=0.32; g.add(hip);
     const legL=new T.Group(); legL.position.set(-0.06,0,0); hip.add(legL);
     const legR=new T.Group(); legR.position.set(0.06,0,0); hip.add(legR);
-    part(new T.BoxGeometry(0.09,0.32,0.1),sp.bottom||sp.top,0,-0.16,0,legL);
-    part(new T.BoxGeometry(0.09,0.32,0.1),sp.bottom||sp.top,0,-0.16,0,legR);
+    for(const leg of [legL,legR]){
+      part(new T.CylinderGeometry(.062,.053,.27,7),sp.bottom||sp.top,0,-.135,0,leg);
+      part(new T.BoxGeometry(.111,.078,.16),'#473831',0,-.279,.024,leg);
+    }
     if(sp.robe) part(new T.CylinderGeometry(0.13,0.19,0.6,8),sp.top,0,0.34,0);
-    else part(new T.BoxGeometry(0.26,0.32,0.16),sp.top,0,0.48,0);
+    else part(new T.CylinderGeometry(.145,.15,.33,8),sp.top,0,.48,0).scale.z=.71;
+    part(new T.CylinderGeometry(.153,.157,.043,8),'#594237',0,.356,0).scale.z=sp.robe?1.07:.72;
+    part(new T.BoxGeometry(.054,.04,.018),'#e5b851',0,.356,sp.robe ? .165 : .11);
+    if(!sp.tie) for(const y of [.45,.53]) part(new T.BoxGeometry(.022,.022,.022),'#fee3a4',0,y,sp.robe ? .148 : .105);
     if(sp.collar) part(new T.CylinderGeometry(0.17,0.17,0.04,10),'#f4f1ea',0,0.65,0);
-    if(sp.tie) part(new T.BoxGeometry(0.05,0.2,0.02),'#b5333a',0,0.52,0.085);
+    if(sp.tie) part(new T.BoxGeometry(0.05,0.2,0.02),'#b5333a',0,0.52,0.115);
     if(sp.pack) part(new T.BoxGeometry(0.2,0.24,0.1),sp.packC||'#5a4a3a',0,0.48,-0.13);
-    part(new T.SphereGeometry(0.11,10,8),sp.skin||'#e8c4a0',0,0.76,0);
-    if(sp.hat!=='hood') [-0.04,0.04].forEach(x=>part(new T.BoxGeometry(0.022,0.03,0.01),'#1a1a1a',x,0.775,0.106));
+    // 頭飾、鬍鬚沿用原本的局部座標，最後一併合併到身體。
+    const portrait=new T.Group(), skin=sp.skin||'#e8c4a0';
+    portrait.position.y=.795; portrait.scale.setScalar(1.49); g.add(portrait);
+    mount=new T.Group(); mount.position.y=-.76; portrait.add(mount);
+    part(new T.SphereGeometry(.113,12,8),skin,0,.76,0);
+    if(sp.hat!=='hood' && sp.hat!=='knight'){
+      for(const side of [-1,1]){
+        part(new T.OctahedronGeometry(.026),skin,side*.109,.751,0);
+        part(new T.SphereGeometry(.016,6,4),'#282337',side*.041,.763,.104).scale.set(.86,1.38,.55);
+        part(new T.OctahedronGeometry(.005),'#fffcef',side*.041-.003,.771,.113);
+        part(new T.OctahedronGeometry(.016),'#e79178',side*.066,.738,.088).scale.set(1.12,.52,.5);
+        if(!sp.beard) part(new T.BoxGeometry(.022,.006,.007),'#7c4034',side*.009,.722,.105).rotation.z=side*.36;
+      }
+    }
     if(sp.beard) part(new T.BoxGeometry(0.14,0.07,0.06),sp.hair||'#5a4a3a',0,0.69,0.08);
     const hc=sp.hatC||'#1d1d22';
     switch(sp.hat){
@@ -8149,11 +8256,19 @@ function buildScene(){
       case 'knight': part(new T.CylinderGeometry(0.125,0.125,0.2,10),hc,0,0.79,0); part(new T.BoxGeometry(0.15,0.02,0.02),'#222',0,0.79,0.125); break;
       default: part(new T.SphereGeometry(0.114,10,6,0,TAU0,0,Math.PI/2.2),sp.hair||'#1d1d1d',0,0.78,-0.005);
     }
+    if(sp.hat==='police'||sp.hat==='schoolcap'){
+      part(new T.CylinderGeometry(.116,.116,.02,12),'#213556',0,.836,0);
+      part(new T.OctahedronGeometry(.027),'#ffc94f',0,.865,.115);
+    }
+    mount=g;
     if(sp.queue) part(new T.BoxGeometry(0.03,0.26,0.03),'#1d1d1d',0,0.6,-0.11);
     const armL=new T.Group(); armL.position.set(-0.17,0.62,0); g.add(armL);
     const armR=new T.Group(); armR.position.set(0.17,0.62,0); g.add(armR);
-    part(new T.BoxGeometry(0.07,0.28,0.08),sp.top,0,-0.14,0,armL);
-    part(new T.BoxGeometry(0.07,0.28,0.08),sp.top,0,-0.14,0,armR);
+    for(const arm of [armL,armR]){
+      part(new T.CylinderGeometry(.058,.046,.225,7),sp.top,0,-.11,0,arm);
+      part(new T.CylinderGeometry(.05,.05,.035,7),sp.collar?'#faf1dc':sp.top,0,-.228,0,arm);
+      part(new T.IcosahedronGeometry(.053,0),skin,0,-.274,.012,arm);
+    }
     const hand=new T.Group(); hand.position.set(0,-0.28,0.02); armR.add(hand);
     switch(sp.prop){
       case 'pot': { const p=new T.LatheGeometry([[0,0],[0.07,0.01],[0.09,0.07],[0.06,0.14],[0.065,0.17]].map(q=>new T.Vector2(q[0],q[1])),8); part(p,'#b0703f',0,-0.02,0.06,hand); break; }
@@ -8228,12 +8343,12 @@ function buildScene(){
 
   // 效能：鏡頭拉遠時小人太小看不到，只畫鏡頭附近的小人（領航員一直顯示）
   let lodT=0;
-  function updateWalkers(dt){
+  function updateWalkers(dt,visibilityOnly=false){
     lodT-=dt; const doLod=lodT<=0; if(doLod) lodT=0.25;
     let far=false, R2=1e12, tx=0, tz=0; try{ far=cam.dist>95; R2=Math.pow(cam.dist*0.8+12,2); tx=cam.target.x; tz=cam.target.z; }catch(e){ /* 建場景時鏡頭還沒建立 */ }
     walkers.forEach(w=>{
       if(doLod){ const on=w.guide || (!far && ((w.pos.x-tx)**2+(w.pos.z-tz)**2)<R2); if(w.p.g.visible!==on){ w.p.g.visible=on; w.p.blob.visible=on; } }
-      if(!w.p.g.visible) return;
+      if(visibilityOnly || !w.p.g.visible) return;
       let moving=false;
       if(w.bridge){
         const b=w.bridge;
@@ -8260,6 +8375,7 @@ function buildScene(){
     });
   }
   updateWalkers(0);
+  lodT=0; // 首次繪圖時鏡頭已就緒，再判斷可見範圍。
 
   /* --- 海、雲、星 --- */
   const wGeo=new T.PlaneGeometry(1400,1400,72,72); wGeo.rotateX(-Math.PI/2);
@@ -8445,7 +8561,9 @@ function buildScene(){
     const sc=clamp(cam.dist*0.55,10,70), shc=sun.shadow.camera, sd=Math.max(30,sc*1.4);
     sun.position.copy(cam.target).addScaledVector(sunOff,sd/sunOff.length()); sun.target.position.copy(cam.target); sun.target.updateMatrixWorld();
     if(Math.abs(shc.right-sc)>0.5){ shc.left=-sc; shc.right=sc; shc.top=sc; shc.bottom=-sc; shc.near=Math.max(0.5,sd-sc*1.2); shc.far=sd+sc*1.2; shc.updateProjectionMatrix(); }
-    if(!reduceMotion){ updateWalkers(dt); updateDeco(dt,time); }
+    // 減少動態效果時只更新遠近顯示，保持人物位置與姿勢。
+    updateWalkers(dt,reduceMotion);
+    if(!reduceMotion) updateDeco(dt,time);
     // 近看地標時，腳下的光環
     const pulse=Math.sin(time*2.4); spotMat.opacity=0.45+0.25*pulse;
     if(lmF && lmGroups[lmF]){ lmGroups[lmF].getWorldPosition(spot.position); spot.position.y=0.6; spot.visible=true; spot.scale.setScalar(1+0.04*pulse); spot2.visible=false; }

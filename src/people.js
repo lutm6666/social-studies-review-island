@@ -127,19 +127,37 @@
 
   function makePerson(sp){
     const g=new T.Group(), s=sp.small?0.82:1;
-    const part=(geo,c,x,y,z,parent)=>{ const m=M(geo,c,x,y,z); m.raycast=()=>{}; (parent||g).add(m); return m; };
+    let mount=g;
+    const part=(geo,c,x,y,z,parent)=>{ const m=M(geo,c,x,y,z); m.raycast=()=>{}; (parent||mount).add(m); return m; };
     const hip=new T.Group(); hip.position.y=0.32; g.add(hip);
     const legL=new T.Group(); legL.position.set(-0.06,0,0); hip.add(legL);
     const legR=new T.Group(); legR.position.set(0.06,0,0); hip.add(legR);
-    part(new T.BoxGeometry(0.09,0.32,0.1),sp.bottom||sp.top,0,-0.16,0,legL);
-    part(new T.BoxGeometry(0.09,0.32,0.1),sp.bottom||sp.top,0,-0.16,0,legR);
+    for(const leg of [legL,legR]){
+      part(new T.CylinderGeometry(.062,.053,.27,7),sp.bottom||sp.top,0,-.135,0,leg);
+      part(new T.BoxGeometry(.111,.078,.16),'#473831',0,-.279,.024,leg);
+    }
     if(sp.robe) part(new T.CylinderGeometry(0.13,0.19,0.6,8),sp.top,0,0.34,0);
-    else part(new T.BoxGeometry(0.26,0.32,0.16),sp.top,0,0.48,0);
+    else part(new T.CylinderGeometry(.145,.15,.33,8),sp.top,0,.48,0).scale.z=.71;
+    part(new T.CylinderGeometry(.153,.157,.043,8),'#594237',0,.356,0).scale.z=sp.robe?1.07:.72;
+    part(new T.BoxGeometry(.054,.04,.018),'#e5b851',0,.356,sp.robe ? .165 : .11);
+    if(!sp.tie) for(const y of [.45,.53]) part(new T.BoxGeometry(.022,.022,.022),'#fee3a4',0,y,sp.robe ? .148 : .105);
     if(sp.collar) part(new T.CylinderGeometry(0.17,0.17,0.04,10),'#f4f1ea',0,0.65,0);
-    if(sp.tie) part(new T.BoxGeometry(0.05,0.2,0.02),'#b5333a',0,0.52,0.085);
+    if(sp.tie) part(new T.BoxGeometry(0.05,0.2,0.02),'#b5333a',0,0.52,0.115);
     if(sp.pack) part(new T.BoxGeometry(0.2,0.24,0.1),sp.packC||'#5a4a3a',0,0.48,-0.13);
-    part(new T.SphereGeometry(0.11,10,8),sp.skin||'#e8c4a0',0,0.76,0);
-    if(sp.hat!=='hood') [-0.04,0.04].forEach(x=>part(new T.BoxGeometry(0.022,0.03,0.01),'#1a1a1a',x,0.775,0.106));
+    // 頭飾、鬍鬚沿用原本的局部座標，最後一併合併到身體。
+    const portrait=new T.Group(), skin=sp.skin||'#e8c4a0';
+    portrait.position.y=.795; portrait.scale.setScalar(1.49); g.add(portrait);
+    mount=new T.Group(); mount.position.y=-.76; portrait.add(mount);
+    part(new T.SphereGeometry(.113,12,8),skin,0,.76,0);
+    if(sp.hat!=='hood' && sp.hat!=='knight'){
+      for(const side of [-1,1]){
+        part(new T.OctahedronGeometry(.026),skin,side*.109,.751,0);
+        part(new T.SphereGeometry(.016,6,4),'#282337',side*.041,.763,.104).scale.set(.86,1.38,.55);
+        part(new T.OctahedronGeometry(.005),'#fffcef',side*.041-.003,.771,.113);
+        part(new T.OctahedronGeometry(.016),'#e79178',side*.066,.738,.088).scale.set(1.12,.52,.5);
+        if(!sp.beard) part(new T.BoxGeometry(.022,.006,.007),'#7c4034',side*.009,.722,.105).rotation.z=side*.36;
+      }
+    }
     if(sp.beard) part(new T.BoxGeometry(0.14,0.07,0.06),sp.hair||'#5a4a3a',0,0.69,0.08);
     const hc=sp.hatC||'#1d1d22';
     switch(sp.hat){
@@ -160,11 +178,19 @@
       case 'knight': part(new T.CylinderGeometry(0.125,0.125,0.2,10),hc,0,0.79,0); part(new T.BoxGeometry(0.15,0.02,0.02),'#222',0,0.79,0.125); break;
       default: part(new T.SphereGeometry(0.114,10,6,0,TAU0,0,Math.PI/2.2),sp.hair||'#1d1d1d',0,0.78,-0.005);
     }
+    if(sp.hat==='police'||sp.hat==='schoolcap'){
+      part(new T.CylinderGeometry(.116,.116,.02,12),'#213556',0,.836,0);
+      part(new T.OctahedronGeometry(.027),'#ffc94f',0,.865,.115);
+    }
+    mount=g;
     if(sp.queue) part(new T.BoxGeometry(0.03,0.26,0.03),'#1d1d1d',0,0.6,-0.11);
     const armL=new T.Group(); armL.position.set(-0.17,0.62,0); g.add(armL);
     const armR=new T.Group(); armR.position.set(0.17,0.62,0); g.add(armR);
-    part(new T.BoxGeometry(0.07,0.28,0.08),sp.top,0,-0.14,0,armL);
-    part(new T.BoxGeometry(0.07,0.28,0.08),sp.top,0,-0.14,0,armR);
+    for(const arm of [armL,armR]){
+      part(new T.CylinderGeometry(.058,.046,.225,7),sp.top,0,-.11,0,arm);
+      part(new T.CylinderGeometry(.05,.05,.035,7),sp.collar?'#faf1dc':sp.top,0,-.228,0,arm);
+      part(new T.IcosahedronGeometry(.053,0),skin,0,-.274,.012,arm);
+    }
     const hand=new T.Group(); hand.position.set(0,-0.28,0.02); armR.add(hand);
     switch(sp.prop){
       case 'pot': { const p=new T.LatheGeometry([[0,0],[0.07,0.01],[0.09,0.07],[0.06,0.14],[0.065,0.17]].map(q=>new T.Vector2(q[0],q[1])),8); part(p,'#b0703f',0,-0.02,0.06,hand); break; }
@@ -239,12 +265,12 @@
 
   // 效能：鏡頭拉遠時小人太小看不到，只畫鏡頭附近的小人（領航員一直顯示）
   let lodT=0;
-  function updateWalkers(dt){
+  function updateWalkers(dt,visibilityOnly=false){
     lodT-=dt; const doLod=lodT<=0; if(doLod) lodT=0.25;
     let far=false, R2=1e12, tx=0, tz=0; try{ far=cam.dist>95; R2=Math.pow(cam.dist*0.8+12,2); tx=cam.target.x; tz=cam.target.z; }catch(e){ /* 建場景時鏡頭還沒建立 */ }
     walkers.forEach(w=>{
       if(doLod){ const on=w.guide || (!far && ((w.pos.x-tx)**2+(w.pos.z-tz)**2)<R2); if(w.p.g.visible!==on){ w.p.g.visible=on; w.p.blob.visible=on; } }
-      if(!w.p.g.visible) return;
+      if(visibilityOnly || !w.p.g.visible) return;
       let moving=false;
       if(w.bridge){
         const b=w.bridge;
@@ -271,3 +297,4 @@
     });
   }
   updateWalkers(0);
+  lodT=0; // 首次繪圖時鏡頭已就緒，再判斷可見範圍。
