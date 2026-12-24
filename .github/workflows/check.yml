@@ -1,0 +1,25 @@
+# 合併前自動檢查：發布檔與原始碼一致、題號沒有移位、題庫正常、舊的作答紀錄讀得到
+name: 檢查
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 發布檔與原始碼一致
+        run: |
+          python3 build.py
+          git diff --exit-code --stat -- index.html sw.js manifest.webmanifest || { echo "::error::發布檔不是最新的，請執行 python3 build.py 後一起提交"; exit 1; }
+      - name: 題號沒有移位
+        run: node tests/lock-ids.cjs
+      - name: 題庫與舊紀錄
+        run: node --test tests/*.test.cjs
