@@ -2,14 +2,14 @@ import pathlib
 src = pathlib.Path(__file__).parent / 'src'
 ORDER = ['cnh', 'wdh', 'twg', 'asg', 'wdg', 'soc', 'law', 'eco']
 isl_files = [f'data_{k}.js' for k in ORDER if (src / f'data_{k}.js').exists()]
-isl_files += [f for f in ['data_notes.js', 'data_fig.js', 'data_ctx.js', 'data_overlap.js', 'data_foils.js', 'data_groups.js'] if (src / f).exists()]
+isl_files += [f for f in ['data_notes.js', 'data_fig.js', 'data_ctx.js', 'data_overlap.js', 'data_foils.js', 'data_groups.js', 'data_new.js'] if (src / f).exists()]
 data = '\n'.join((src / f).read_text(encoding='utf-8') for f in ['hand_twh_1.js', 'hand_twh_2.js', 'hand_twh_ctx.js', 'gen_twh.js', 'links_twh.js', 'links_cross.js', 'dsl.js'] + isl_files + ['preview.js', 'engine.js'])
 app = (src / 'app.js').read_text(encoding='utf-8').replace('/*CHAPMODELS*/', (src / 'models_wip.js').read_text(encoding='utf-8')).replace('/*PEOPLE*/', (src / 'deco.js').read_text(encoding='utf-8') + '\n' + (src / 'people.js').read_text(encoding='utf-8'))
 app = app.replace('/*LANDMARK_NOTES*/', (src / 'landmark_notes.js').read_text(encoding='utf-8'))
 app = app.replace('/*LANDMARK_ART*/', (src / 'landmarks.js').read_text(encoding='utf-8'))
 html = (src / 'app.html').read_text(encoding='utf-8').replace('/*DATA*/', data).replace('/*APP*/', app)
 out = pathlib.Path(__file__).parent / 'artifact.html'
-out.write_text(html, encoding='utf-8')
+out.write_text(html, encoding='utf-8', newline='\n')
 print(out, len(html.encode('utf-8')), 'bytes')
 
 # 獨立版（GitHub Pages 等一般網站用）：補上完整的 HTML 文件外殼、分享預覽、網站圖示與離線功能
@@ -34,7 +34,7 @@ head = ('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
 reg = ('<script>if("serviceWorker" in navigator && location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>')
 standalone = head + html + reg + '</body></html>'
 site = pathlib.Path(__file__).parent
-(site / 'index.html').write_text(standalone, encoding='utf-8')
+(site / 'index.html').write_text(standalone, encoding='utf-8', newline='\n')
 print(site / 'index.html', len(standalone.encode('utf-8')), 'bytes')
 
 manifest = {'name': TITLE, 'short_name': TITLE, 'description': DESC, 'lang': 'zh-Hant',
@@ -42,9 +42,9 @@ manifest = {'name': TITLE, 'short_name': TITLE, 'description': DESC, 'lang': 'zh
   'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
             {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
             {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
-(site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf-8')
+(site / 'manifest.webmanifest').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
 
 ver = hashlib.sha1(standalone.encode('utf-8')).hexdigest()[:10]
 sw = (src / 'sw.js').read_text(encoding='utf-8').replace('__VERSION__', ver)
-(site / 'sw.js').write_text(sw, encoding='utf-8')
+(site / 'sw.js').write_text(sw, encoding='utf-8', newline='\n')
 print('sw.js version', ver)

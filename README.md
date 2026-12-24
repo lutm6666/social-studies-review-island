@@ -54,5 +54,24 @@ python3 build.py
 | `src/hand_twh_*.js`、`src/gen_twh.js` | 臺灣史島題庫 |
 | `src/data_*.js` | 其他各島題庫、情境題、圖表題、補充說明 |
 | `src/links_*.js` | 因果航線與跨科航線 |
+| `src/data_new.js` | 之後新增的題目（固定排在所有舊題之後） |
+
+### 新增或修改題目
+
+作答紀錄用題號保存，而題號依排列順序編。舊題移位的話，學生的錯題與複習日期會對到別的題目，所以：
+
+- **新題**加在 `src/data_new.js` 的最後面，不要插進舊表。
+- **舊題**可以改錯字、改寫，但不要刪除列、調換順序；要換考點時另外出新題。
+- 改完依序執行（需要 Python 3.10 以上與 Node.js 22 以上）：
+
+```bash
+python3 build.py
+node tests/lock-ids.cjs --update
+node --test tests/*.test.cjs
+```
+
+`lock-ids.cjs` 會列出新題與改寫的題目；舊題號移位時會拒絕更新。最後一行會用電腦裡的 Chrome 或 Edge 確認舊紀錄讀得到。
+
+請開 PR，不要直接推到 `main`：GitHub Pages 會直接發布 `main`，自動檢查要在合併前跑完才擋得住。
 
 題目由 AI 協助撰寫，未逐題對照教科書；發現錯誤歡迎開 issue。

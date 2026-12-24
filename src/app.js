@@ -60,7 +60,23 @@ function dueList(){ const t=today(); return ALL_READY.filter(q=>{ const r=ST.q[q
 const STORE_KEY='shehui-archipelago-v2';
 let ST={q:{},diff:'mix',n:10,flag:{}};
 try{ const raw=JSON.parse(localStorage.getItem(STORE_KEY)||'null'); if(raw && raw.q) ST=Object.assign(ST,raw); }catch(e){}
-function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(ST)); }catch(e){} schedulePush(); }
+function store(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(ST)); return true; }catch(e){ return false; } }
+function save(){ saveOk=store(); saveWarn(); schedulePush(); }
+// 存不進這台裝置（空間已滿、瀏覽器禁止儲存）又沒有帳號同步時，提醒先匯出備份；不打斷作答，之後存得進去就自動收起
+let saveOk=true, saveWarnEl=null, saveWarnOff=false;
+function saveWarn(){
+  const show=!saveOk && !cloud && !saveWarnOff;
+  if(!saveWarnEl){ if(!show) return;
+    saveWarnEl=document.createElement('div'); saveWarnEl.className='save-warn'; saveWarnEl.setAttribute('role','alert');
+    saveWarnEl.innerHTML='<p><b>進度沒有存進這台裝置。</b>關掉或重新整理網頁後，沒存到的作答會不見，請先匯出備份。</p><div class="actions"><button type="button" class="btn primary" id="swDl">下載備份檔</button><button type="button" class="btn" id="swCopy">複製備份代碼</button><button type="button" class="btn" id="swOff">先不用</button></div>';
+    document.body.appendChild(saveWarnEl);
+    if(window.claude && claude.use) $('#swDl').hidden=true;
+    $('#swDl').addEventListener('click',()=>{ try{ downloadBackup(); toast('已開始下載備份檔'); }catch(e){ toast('無法下載，請改用「複製備份代碼」'); } });
+    $('#swCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(toCode(backupData())); toast('已複製備份代碼，請貼到安全的地方'); }catch(e){ toast('無法複製，請改用「下載備份檔」'); } });
+    $('#swOff').addEventListener('click',()=>{ saveWarnOff=true; saveWarn(); });
+  }
+  saveWarnEl.hidden=!show;
+}
 /* ---------- 帳號同步：進度存在使用者自己的私人資料（別人看不到），本機仍保留一份 ---------- */
 let cloud=null, pushT=0, pushing=false, pushAgain=false;
 function syncLabel(txt,on){ const el=document.getElementById('syncText'); if(el){ el.textContent=txt; el.classList.toggle('on',!!on); } }
@@ -76,7 +92,7 @@ async function pushNow(){
   if(!cloud) return; if(pushing){ pushAgain=true; return; }
   pushing=true;
   try{ await cloud.set({st:JSON.stringify({q:ST.q,flag:ST.flag}),at:Date.now(),v:2}); syncLabel('進度已同步到你的帳號',true); }
-  catch(e){ if(e && (e.code==='invalid_argument'||e.code==='not_granted'||e.code==='revoked')){ cloud=null; syncLabel('進度存在這台裝置'); } else syncLabel('同步暫時失敗，稍後重試'); }
+  catch(e){ if(e && (e.code==='invalid_argument'||e.code==='not_granted'||e.code==='revoked')){ cloud=null; syncLabel('進度存在這台裝置'); saveWarn(); } else syncLabel('同步暫時失敗，稍後重試'); }
   pushing=false; if(pushAgain){ pushAgain=false; schedulePush(); }
 }
 (async function initCloud(){
@@ -89,13 +105,13 @@ async function pushNow(){
     syncLabel('正在讀取帳號進度…');
     const snap=await ref.get();
     let remote=null; if(snap.exists){ try{ remote=JSON.parse(snap.data().st); }catch(e){} }
-    cloud=ref;
-    if(mergeST(remote)){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(ST)); }catch(e){} growthPrev=null; refreshProgress(); if(!S && !cardEl.hidden) renderCard(); }
+    cloud=ref; saveWarn();
+    if(mergeST(remote)){ saveOk=store(); growthPrev=null; refreshProgress(); if(!S && !cardEl.hidden) renderCard(); }
     syncLabel('進度已同步到你的帳號',true);
     if(!remote || Object.keys(ST.q).length>Object.keys(remote.q||{}).length) schedulePush();
     window.addEventListener('pagehide',()=>{ if(pushT){ clearTimeout(pushT); pushNow(); } });
     document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden' && pushT){ clearTimeout(pushT); pushNow(); } });
-  }catch(e){ cloud=null; syncLabel('進度存在這台裝置'); }
+  }catch(e){ cloud=null; syncLabel('進度存在這台裝置'); saveWarn(); }
 })();
 // 紀錄格式：[作答次數, 答對次數, 最近一次是否答對, 連續答對次數]
 // 間隔複習：紀錄第 5 欄是「下次複習日」（本地日期序號）。答對後依連續答對次數隔 1、3、7、14、30、60 天；答錯隔天再出現
@@ -820,6 +836,7 @@ function fromText(txt){ txt=(txt||'').trim(); let o=null;
   if(!o || typeof o.q!=='object' || o.app!=='shehui-review') throw new Error('bad');
   Object.keys(o.q).forEach(id=>{ const r=o.q[id]; if(!Array.isArray(r) || r.some(x=>typeof x!=='number')) delete o.q[id]; });
   return o; }
+function downloadBackup(){ const blob=new Blob([JSON.stringify(backupData())],{type:'application/json'}); const a=document.createElement('a'); const d=new Date(); a.href=URL.createObjectURL(blob); a.download='社會科複習島-進度-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
 function renderBackup(){
   view='backup'; S=null;
   setHead('全部島嶼','進度備份','換手機、換電腦或清除瀏覽器資料前，先把進度存起來','civ'); openPanel();
@@ -832,7 +849,7 @@ function renderBackup(){
   const out=$('#bkOut'), msg=$('#bkInMsg');
   // claude.ai 內的版本不能下載檔案，只提供備份代碼（進度也已同步到帳號）
   if(window.claude && claude.use){ $('#bkDl').hidden=true; out.textContent='這個版本的進度會自動同步到你的帳號。若要搬到公開網址版，請複製備份代碼，到那邊貼上匯入。'; }
-  $('#bkDl').addEventListener('click',()=>{ try{ const blob=new Blob([JSON.stringify(backupData())],{type:'application/json'}); const a=document.createElement('a'); const d=new Date(); a.href=URL.createObjectURL(blob); a.download='社會科複習島-進度-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); out.textContent='已開始下載備份檔。如果沒有出現下載，請改用「複製備份代碼」。'; out.className='bk-msg ok'; }catch(e){ out.textContent='這個瀏覽器無法下載檔案，請改用「複製備份代碼」。'; out.className='bk-msg err'; } });
+  $('#bkDl').addEventListener('click',()=>{ try{ downloadBackup(); out.textContent='已開始下載備份檔。如果沒有出現下載，請改用「複製備份代碼」。'; out.className='bk-msg ok'; }catch(e){ out.textContent='這個瀏覽器無法下載檔案，請改用「複製備份代碼」。'; out.className='bk-msg err'; } });
   $('#bkCopy').addEventListener('click',async()=>{ const code=toCode(backupData()); try{ await navigator.clipboard.writeText(code); out.textContent='已複製備份代碼（'+code.length+' 字）。'; out.className='bk-msg ok'; }catch(e){ const ta=$('#bkCode'); ta.value=code; ta.select(); out.textContent='無法自動複製，代碼已放在下方的框框裡，請自己全選複製。'; out.className='bk-msg'; } });
   const doImport=txt=>{ try{ const o=fromText(txt); const before=Object.keys(ST.q).length; let upd=0; Object.keys(o.q).forEach(id=>{ const a=ST.q[id], b=o.q[id]; if(!a || b[0]>a[0]) upd++; });
       mergeST({q:o.q,flag:o.flag||{}}); save(); growthPrev=null; refreshProgress();

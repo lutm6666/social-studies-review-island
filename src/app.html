@@ -365,6 +365,9 @@ body.focused .back{margin-top:0}
 .toast.out{opacity:0}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion: reduce){.toast{animation:none}}
+/* 進度存不進去時的提醒 */
+.save-warn{box-sizing:border-box;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:480;width:min(460px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:var(--bad-bg);color:var(--ink);border:1.5px solid var(--bad);box-shadow:var(--shadow-lg);font-size:var(--fs-3);line-height:1.6}
+.save-warn p{margin:0 0 8px}
 /* 題目附圖 */
 .qfig{margin:8px 0 4px;padding:8px 8px 4px;border:1px solid var(--line);border-radius:12px;background:var(--paper2)}
 .qfig svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
